@@ -130,32 +130,6 @@ if drawFlag
     planner.setupPlot()
 end
 
-%------------------------------------%
-%user-input start and goal locations
-%------------------------------------%
-% waitfor(msgbox('Click on the start and goal positions respectively'));
-% [problemx,problemy] = ginput(2);
-% 
-% startPose = [problemx(1) problemy(1)];
-% goalPose = [problemx(2) problemy(2)];
-
-%--------------------------------%
-%random start and goal locations
-%--------------------------------%
-%startPose = rand([1 2])*(W.envUB-envLB) + W.envLB;
-%goalPose = rand([1 2])*(W.envUB-envLB) + W.envLB;
-
-%------------------------------------------------%
-%fixed start and goal locations (for dev purposes)
-%------------------------------------------------%
-%startPose = [5.4,4.7];
-%goalPose = [45.6,44.8];
-
-% %round off to nearest integer (resolution of the motion planner)
-% startPose = round(startPose * funnelLibraryResolution) / funnelLibraryResolution;
-% goalPose = round(goalPose * funnelLibraryResolution) / funnelLibraryResolution;
-% planner.startConfig = startPose; planner.goalConfig = goalPose;
-
 if(~W.vertexCollisionFree(goalPose) || ~W.vertexCollisionFree(startPose))
     errorType = 'Start or Goal inside obstacle';
     error('Goal inside the obstacles. No path exists!')
@@ -172,7 +146,7 @@ idleTime = 0;
 traversedPathLength = 0;
 remainingPathLength = inf;
 
-%Funnel-RRG (for configuration graph and visualisation)
+%Funnel-roadmap (for configuration graph and visualisation)
 goalNode = nodeStruct(1,goalPose);
 goalNode.cost = 0;
 C.addNode(goalNode); F.addNode(goalNode);
@@ -220,7 +194,7 @@ end
 % Pre-planning phase of generating a roadmap of funnels
 %-----------------------------------------------------------%
 if drawFlag
-    progressBar = waitbar(0, 'Funnel RRG construction progress');
+    progressBar = waitbar(0, 'Funnel roadmap construction progress');
 end
 
 tic
@@ -248,11 +222,11 @@ while iteration < prePlanningIterationLimit %&& ~startFound
         if drawFlag
             waitbar(iteration/prePlanningIterationLimit)
         % else
-        %     fprintf('\nGenerated %0.2f percent of the funnel RRG!',iteration*100/prePlanningIterationLimit);
+        %     fprintf('\nGenerated %0.2f percent of the funnel roadmap!',iteration*100/prePlanningIterationLimit);
         end
     end
 end
-preplanningComputeTime = toc; %this is the time taken to offline build the funnel RRG
+preplanningComputeTime = toc; %this is the time taken to offline build the funnel roadmap
 
 if exist('progressBar', 'var') 
     close(progressBar);
@@ -420,17 +394,17 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
             fig_name = ['./paper_figures/maze/maze_sense_' num2str(iteration)];
             print(fig, fig_name, '-dpng', '-r1000');            
             
-            % 2) Same figure with a zoom inset near the robot
-            ax = gca;                               
-            robotXY = F.startNode.pose(1:2);
-            insetSize = 7; %in meters (workspace)  % +/- 7 m window
-            region = [robotXY(1) + [-insetSize insetSize], robotXY(2) + [-insetSize insetSize]];
-            
-            funnelPathXY = planner.solutionNodesXY(F); % N x 2: robot -> goal node positions
-            addZoomInset(ax, robotXY, HalfWidth=insetSize, Size=0.4, Corner='auto', Avoid=[F.goalNode.pose; funnelPathXY], ...
-                DrawFcn=@(a) planner.drawInsetScene(a, F, W, region));
-             
-            print(fig, [fig_name '_inset'], '-dpng', '-r1000');
+            % % 2) Same figure with a zoom inset near the robot
+            % ax = gca;                               
+            % robotXY = F.startNode.pose(1:2);
+            % insetSize = 5; %in meters (workspace)  % +/- 7 m window
+            % region = [robotXY(1) + [-insetSize insetSize], robotXY(2) + [-insetSize insetSize]];
+            % 
+            % funnelPathXY = planner.solutionNodesXY(F); % N x 2: robot -> goal node positions
+            % addZoomInset(ax, robotXY, HalfWidth=insetSize, Size=0.5, Corner='auto', Avoid=[F.goalNode.pose; funnelPathXY], ...
+            %     DrawFcn=@(a) planner.drawInsetScene(a, F, W, region));
+            % 
+            % print(fig, [fig_name '_inset'], '-dpng', '-r1000');
         end
 
         %robot-motion
