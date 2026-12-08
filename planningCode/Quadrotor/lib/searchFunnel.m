@@ -153,6 +153,10 @@ classdef searchFunnel < handle
                 %outFunnel for newNode/ inFunnel for neighborNode 
                 funnelEdge = obj.steer(newNode,thisNeighbor.pose);
 
+                if isempty(funnelEdge) %if cannot be steered (invalid or infeasible maneuver)
+                    continue
+                end
+
                 if ~W.funnelCollisionFree(funnelEdge) %|| ~W.edgeCollisionFree(thisNeighbor.pose,newNode.pose))
                     continue
                 end           
@@ -189,6 +193,10 @@ classdef searchFunnel < handle
                 end
 
                 funnelEdge = obj.steer(thisNeighbor,newNode.pose);
+
+                if isempty(funnelEdge) %if cannot be steered (invalid or infeasible maneuver)
+                    continue
+                end
 
                 if ~W.funnelCollisionFree(funnelEdge) %|| ~W.edgeCollisionFree(thisNeighbor.pose,newNode.pose))
                     continue
@@ -269,7 +277,11 @@ classdef searchFunnel < handle
             
             dictionaryKey = [obj.configXArray(closestXIndex), obj.configYArray(closestYIndex)];
         
-            funnel = obj.funnelLibrary(num2str(dictionaryKey));
+            if isKey(obj.funnelLibrary, num2str(dictionaryKey))
+                funnel = obj.funnelLibrary(num2str(dictionaryKey));
+            else
+                funnel = []; %if key not found, return an empty val
+            end
         end 
 
         %new functions added (Jul '24)
