@@ -154,10 +154,11 @@ classdef searchFunnel < handle
                 % outFunnelEdges from newNode <--> inFunnelEdges to neighborNode 
                 %---------------------------------------------------------------%
                 %rough sanity check before subsequent computations
-                %Note: make sense only for "almost-holonomic" robots
-                if ~W.edgeCollisionFree(thisNeighbor.pose(1:2),newNode.pose(1:2))
-                    continue
-                end
+
+                %Note: makes sense only for "almost-holonomic" robot maneuvers
+                % if ~W.edgeCollisionFree(thisNeighbor.pose(1:2),newNode.pose(1:2))
+                %     continue
+                % end
 
                 %outFunnel for newNode/ inFunnel for neighborNode 
                 funnelEdge = obj.steer(newNode,thisNeighbor.pose);
@@ -173,16 +174,15 @@ classdef searchFunnel < handle
                 %funnels and edges direction are swapped (because of reverse search)
                 funnelEdge.child = thisNeighbor.index; funnelEdge.parent = newNode.index;
 
-                edgeCost = C.computeCostFn(thisNeighbor.pose(1:2),newNode.pose(1:2));
-                funnelEdge.cost = edgeCost;
-                funnelEdge.nominalCost = obj.computeNominalTrajectoryLength(funnelEdge);
+                % edgeCost = C.computeCostFn(thisNeighbor.pose(1:2),newNode.pose(1:2));
+                edgeCost = obj.computeNominalTrajectoryLength(funnelEdge);
+                funnelEdge.cost = edgeCost; funnelEdge.nominalCost = edgeCost;
 
                 obj.addFunnelEdge(funnelEdge);
 
                 %adding in and out Neighbors
                 thisNeighbor.outNeighbors(end+1) = newNode.index;
                 newNode.inNeighbors(end+1) = thisNeighbor.index;     
-
 
                 %adding out and in edges
                 tempEdge = edgeStruct(nan, [thisNeighbor.index newNode.index], edgeCost);
@@ -196,10 +196,11 @@ classdef searchFunnel < handle
                 % inFunnelEdges to newNode <--> outFunnelEdges from neighborNodes 
                 %----------------------------------------------------------------%
                 %rough sanity check before subsequent computations
-                %Note: make sense only for "almost-holonomic" robots
-                if ~W.edgeCollisionFree(thisNeighbor.pose(1:2),newNode.pose(1:2))
-                    continue
-                end
+                
+                %Note: makes sense only for "almost-holonomic" robot maneuvers
+                % if ~W.edgeCollisionFree(thisNeighbor.pose(1:2),newNode.pose(1:2))
+                %     continue
+                % end
 
                 funnelEdge = obj.steer(thisNeighbor,newNode.pose);
 
@@ -214,9 +215,9 @@ classdef searchFunnel < handle
                 %funnels and edges direction are swapped (because of reverse search)
                 funnelEdge.child = newNode.index; funnelEdge.parent = thisNeighbor.index;
 
-                edgeCost = C.computeCostFn(newNode.pose(1:2),thisNeighbor.pose(1:2));
-                funnelEdge.cost = edgeCost;
-                funnelEdge.nominalCost = obj.computeNominalTrajectoryLength(funnelEdge);
+                % edgeCost = C.computeCostFn(thisNeighbor.pose(1:2),newNode.pose(1:2));
+                edgeCost = obj.computeNominalTrajectoryLength(funnelEdge);
+                funnelEdge.cost = edgeCost; funnelEdge.nominalCost = edgeCost;
 
                 obj.addFunnelEdge(funnelEdge);
 

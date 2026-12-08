@@ -194,14 +194,14 @@ classdef configurationSpace < handle
                 G.startVertex = tempStartVertex;    
                 G.computeShortestPath(Q);
                 
-                nextFunnel = F.funnelEdges(tempStartVertex.vertexData(2));
+                potentialNextFunnel = F.funnelEdges(tempStartVertex.vertexData(2));
 
-                % F.inFunnelInlet(nextFunnel,G.startVertex.pose)
-                % inletCenter_configSpaceProjected = nextFunnel.trajectory_configurationSpace(:,1); %1 is inlet
-                % inletRegion_configSpaceProjected = nextFunnel.invariantSet_configurationSpace(:,:,1); %1 is inlet
+                % F.inFunnelInlet(potentialNextFunnel,G.startVertex.pose)
+                % inletCenter_configSpaceProjected = potentialNextFunnel.trajectory_configurationSpace(:,1); %1 is inlet
+                % inletRegion_configSpaceProjected = potentialNextFunnel.invariantSet_configurationSpace(:,:,1); %1 is inlet
                 % (G.startVertex.pose'-inletCenter_configSpaceProjected)'*inletRegion_configSpaceProjected*(G.startVertex.pose'-inletCenter_configSpaceProjected)
-
-                % if ~F.inFunnelInlet(nextFunnel,G.startVertex.pose)
+                % 
+                % if ~F.inFunnelInlet(potentialNextFunnel,G.startVertex.pose)
                 %     continue %we can't take this inlet, because it doesn't contain start pose
                 % end
                                 
