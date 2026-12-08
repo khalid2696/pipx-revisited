@@ -46,7 +46,7 @@ if ~exist('numTreeObstacles', 'var')
     numTreeObstacles = 15; %15
 end
 
-if ~exist('fileSaveDir', 'var')
+if ~exist('fileSaveDir', 'var') && saveFlag
     fileSaveDir = './temp/forest_sense/';
     mkdir(fileSaveDir);
 end
@@ -82,39 +82,8 @@ if drawFlag
 end
 W.useNewColorForPlotting = drawForPaper;
 
-%------------------------------------%
-%user-input start and goal locations
-%------------------------------------%
-% waitfor(msgbox('Click on the start and goal positions respectively'));
-% [problemx,problemy] = ginput(2);
-% 
-% startPose = [problemx(1) problemy(1)];
-% goalPose = [problemx(2) problemy(2)];
-
-%--------------------------------%
-%random start and goal locations
-%--------------------------------%
-%startPose = rand([1 2])*(W.envUB-envLB) + W.envLB;
-%goalPose = rand([1 2])*(W.envUB-envLB) + W.envLB;
-
-%--------------------------------%
-%random start and goal locations around a circle of fixed distance (for experiments)
-%--------------------------------%
-% workspaceCenter = (W.envLB_x + W.envUB_x)/2;
-% fixedDistance = 40;
-% randTheta = rand()*2*pi;
-% 
-% startPose = [workspaceCenter + fixedDistance/2*cos(randTheta), workspaceCenter + fixedDistance/2*sin(randTheta)];  
-% goalPose  = [workspaceCenter - fixedDistance/2*cos(randTheta), workspaceCenter - fixedDistance/2*sin(randTheta)];  
-
 startPose = [(envLB_x+envUB_x)/2, envLB_y+5];
 goalPose =  [(envLB_x+envUB_x)/2, envUB_y-5];
-
-%------------------------------------------------%
-%fixed start and goal locations (for dev purposes)
-%------------------------------------------------%
-%startPose = [5.4,4.7];
-%goalPose = [45.6,44.8];
 
 %round off to nearest integer (resolution of the motion planner)
 temp = startPose ./ funnelLibraryResolution;

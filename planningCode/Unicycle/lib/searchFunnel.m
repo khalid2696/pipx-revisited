@@ -147,12 +147,6 @@ classdef searchFunnel < handle
                 if newNode.pose(2) == thisNeighbor.pose(2) %position along y
                     continue
                 end
-
-                % makes only sense for road lanes
-                % %2. at max can shift only two lanes (risky though) in one maneuver
-                % if abs(newNode.pose(1) - thisNeighbor.pose(1)) > 2
-                %     continue
-                % end
                 
                 %---------------------------------------------------------------%
                 % outFunnelEdges from newNode <--> inFunnelEdges to neighborNode 
