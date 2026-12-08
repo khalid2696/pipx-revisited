@@ -45,7 +45,7 @@ classdef PiPxPlanner < handle
             obj.envLB_y = envLB_y; obj.envUB_y = envUB_y;
             obj.extendDistance = extendDistance;
             obj.resolution = resolution;
-            obj.CspaceDimensionality = 2; %xy-planning
+            obj.CspaceDimensionality = 3; %xy-planning
             obj.initial_rBall_radius = 50; %used for the shrinking rBall radius compute
 
             if nargin < 5
@@ -63,12 +63,12 @@ classdef PiPxPlanner < handle
             epsilon = obj.extendDistance; %using a conservative epsilon (extendDistance) for expanding the searchFunnel
                                           %note that although, in principle, we should be able to
                                           %use the previous line epsilon (upper bound value) as well
-            newNodePose = C.expandSearchGraph(T,W,startFound,robotMove,epsilon,F.resolution);
+            newNodePose = C.expandSearchGraph(T,W,startFound,robotMove,epsilon,F.configThetaArray,F.resolution);
             
-            %plot(newNodePose(1),newNodePose(2), 'xb','MarkerSize',7,'LineWidth',1.4)
+            %plot3(newNodePose(1),newNodePose(2),newNodePose(3), 'xb','MarkerSize',7,'LineWidth',1.4)
             %drawnow
             
-            if(~W.vertexCollisionFree(newNodePose) || F.inAnyInlets(newNodePose))
+            if(~W.vertexCollisionFree(newNodePose(1:2)) || F.inAnyInlets(newNodePose))
                 flag = 1; return
             end
             
@@ -91,18 +91,15 @@ classdef PiPxPlanner < handle
             G.constructAugmentedGraph(F,C,thisNode);
         end
         
-        function flag = addStartNodeToFunnelRRG(obj,F,C,G,W,T,startPose)
+        function flag = addStartNodeToFunnelRRG(obj,F,C,G,W,T,startConfig)
         
-            %nearestNeighbor = C.graphNodes(end).pose; %using the neighbors of the previous node
-            %[neighbors, flag] = obj.findNeighborsInRBall(T,nearestNeighbor);
-            
-            [potentialNeighbors, flag] = obj.findNeighborsInRBall(T,startPose);
+            [potentialNeighbors, flag] = obj.findNeighborsInRBall(T,startConfig);
 
             if flag %if no neighbors found, exit
                 return
             end
             
-            startNode = nodeStruct(C.numNodes+1,startPose);
+            startNode = nodeStruct(C.numNodes+1,startConfig);
             flag = F.constructFunnelNetwork(T,C,W,startNode,potentialNeighbors);
             
             if flag %if no funnel-edges were added, exit
@@ -159,10 +156,12 @@ classdef PiPxPlanner < handle
             C.startNode = C.graphNodes(parentIndex); F.startNode = C.startNode;
             C.currentRobotNode = C.startNode;
 
-            % norm(obj.currentRobotState(F.workspaceDimensionIndices) - C.currentRobotNode.pose')
+            % norm(obj.currentRobotState(F.CspaceDimensionIndices) - C.currentRobotNode.pose')
 
             %update pose information of robot node in the graph
-            C.currentRobotNode.pose = obj.currentRobotState(1:2)';
+            C.currentRobotNode.pose = obj.currentRobotState(1:3)';
+
+            C.currentRobotNode.pose
         end
         
         function newState = simulateClosedLoopDynamics(obj, funnelEdge, integrator)
@@ -221,7 +220,7 @@ classdef PiPxPlanner < handle
         function makeDynamicChangesToGraph(obj,F,C,G,Q,W,T,varargin)   
         
             if strcmpi(W.mode, 'sensing') 
-                exploredObstacles = W.senseObstacles(C.currentRobotNode.pose); %sense from the middle
+                exploredObstacles = W.senseObstacles(C.currentRobotNode.pose(1:2)'); %sense from the middle
                 modifiedEdges = W.getModifiedEdges(F,C,G,T,exploredObstacles);
             elseif strcmpi(W.environmentType, 'forest') && strcmpi(W.mode, 'dynamic') 
                 numChangedObstacles = ceil(W.numObstacles * W.dynamicity/100);
@@ -233,37 +232,10 @@ classdef PiPxPlanner < handle
                     deletedObstacles = W.removeRandomObstacles(F,G,numChangedObstacles);
                     freedUpEdges = W.getModifiedEdges(F,C,G,T,deletedObstacles,'deletion');
                     %addition
-                    addedObstacles = W.addRandomObstacles(C.currentRobotNode.pose, C.goalNode.pose, numChangedObstacles);
+                    addedObstacles = W.addRandomObstacles(C.currentRobotNode.pose(1:2)', C.goalNode.pose(1:2)', numChangedObstacles);
                     newCollisionEdges = W.getModifiedEdges(F,C,G,T,addedObstacles,'addition');
                     
                     modifiedEdges = [freedUpEdges, newCollisionEdges];
-                end
-            elseif strcmpi(W.environmentType, 'maze') && strcmpi(W.mode, 'dynamic')
-                
-                %sense maze walls from the robot location
-                exploredObstacles = W.senseObstacles(C.currentRobotNode.pose);
-                modifiedEdges = W.getModifiedEdges(F,C,G,T,exploredObstacles);
-                
-                %open and close windows in the maze walls at random
-                numChangedWindows = round(length(W.sensedWindows) * W.dynamicity/100);
-                if numChangedWindows ~= 0
-                    %deletion - open the windows
-                    if strcmpi(varargin(1), 'windows-open') 
-                        deletedObstacles = W.removeRandomObstacles(F,G,numChangedWindows);
-                        freedUpEdges = W.getModifiedEdges(F,C,G,T,deletedObstacles,'deletion');
-                        newCollisionEdges = [];
-                    elseif strcmpi(varargin(1), 'windows-close') 
-                        %addition - close windows
-                        addedObstacles = W.addRandomObstacles(C.currentRobotNode.pose, C.goalNode.pose, numChangedWindows);
-                        newCollisionEdges = W.getModifiedEdges(F,C,G,T,addedObstacles,'addition');
-                        freedUpEdges = [];
-                    else
-                        newCollisionEdges = [];
-                        freedUpEdges = [];
-                    end
-                    
-                    %will have to remove duplicates
-                    modifiedEdges = [modifiedEdges, freedUpEdges, newCollisionEdges];
                 end
             else
                 modifiedEdges = [];

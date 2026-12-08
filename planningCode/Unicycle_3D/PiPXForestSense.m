@@ -43,7 +43,7 @@ robotMovementFrequency = 3; %decreasing this parameter increases the robot speed
 sensingFrequency = robotMovementFrequency; %for this particular forest-sense planning problem
 
 if ~exist('numTreeObstacles', 'var') 
-    numTreeObstacles = 15; %15
+    numTreeObstacles = 10; %15
 end
 
 if ~exist('fileSaveDir', 'var') && saveFlag
@@ -66,7 +66,7 @@ W = forestEnvironment(envLB_x,envUB_x,envLB_y,envUB_y,robotSensorRadius,obstacle
 %mode: 'sensing' or 'dynamic' (addition and deletion)
 
 distanceFunction = @(inputA, inputB) sqrt(sum((inputA - inputB).^2,2)); %distance function (for kDTree)
-T = KDTree(2, distanceFunction); %initialise the tree, 2 - num of dimensions of configuration space
+T = KDTree(3, distanceFunction); %initialise the tree, 2 - num of dimensions of configuration space
 
 load('./precomputedFunnelLibrary/library.mat');
 %resolution of the pre-computed funnel library
@@ -82,26 +82,27 @@ if drawFlag
 end
 W.useNewColorForPlotting = drawForPaper;
 
-startPose = [(envLB_x+envUB_x)/2, envLB_y+5];
-goalPose =  [(envLB_x+envUB_x)/2, envUB_y-5];
+startLocation = [(envLB_x+envUB_x)/2, envLB_y+5];
+goalLocation =  [(envLB_x+envUB_x)/2, envUB_y-5];
 
 %round off to nearest integer (resolution of the motion planner)
-temp = startPose ./ funnelLibraryResolution;
-startPose = round(temp) .* funnelLibraryResolution;
-temp = goalPose ./ funnelLibraryResolution;
-goalPose = round(temp) .* funnelLibraryResolution;
+temp = startLocation ./ funnelLibraryResolution;
+startLocation = round(temp) .* funnelLibraryResolution;
+temp = goalLocation ./ funnelLibraryResolution;
+goalLocation = round(temp) .* funnelLibraryResolution;
 
 % initialize robot state according to the startConfig
-planner.startConfig = [startPose pi/2]; planner.goalConfig = [goalPose pi/2]; %assuming pointing north at both start and goal
+startConfig = [startLocation pi/2]; goalConfig = [goalLocation pi/2];
+planner.startConfig = startConfig; planner.goalConfig = goalConfig; %assuming pointing north at both start and goal
 planner.currentRobotState = planner.startConfig';
 
 %initially adding obstacles
-W.addDynamicObstacles(numTreeObstacles,startPose,goalPose); %argin - #obstacles, robot pose, goal pose, 
+W.addDynamicObstacles(numTreeObstacles,startLocation,goalLocation); %argin - #obstacles, robot location, goal location
                                                       
 W.initialiseObstacleTree();
-W.senseObstacles(startPose);
+W.senseObstacles(startLocation);
 
-if(~W.vertexCollisionFree(goalPose))
+if(~W.vertexCollisionFree(goalLocation))
     errorType = 'Start or Goal inside obstacle';
     error('Goal inside the obstacles. No path exists!')
 else
@@ -118,12 +119,12 @@ traversedPathLength = 0;
 remainingPathLength = inf;
 
 %Funnel-RRG (for configuration graph and visualisation)
-goalNode = nodeStruct(1,goalPose);
+goalNode = nodeStruct(1,planner.goalConfig);
 goalNode.cost = 0;
 C.addNode(goalNode); F.addNode(goalNode);
 
 C.goalNode = goalNode; F.goalNode = goalNode;
-C.startNode = nodeStruct(NaN,startPose); F.startNode = nodeStruct(NaN,startPose); %start node will be added later
+C.startNode = nodeStruct(NaN,startConfig); F.startNode = nodeStruct(NaN,startConfig); %start node will be added later
 
 %augmented graph data structure
 goalVertex = augmentedVertexStruct(1, goalNode.index, NaN); %(id, configuration, funnel)
@@ -154,8 +155,8 @@ end
 %draw the initial environment
 if drawFlag
     %Plotting start and goal positions
-    plot(goalPose(1), goalPose(2), 'xr', 'MarkerSize', 8, 'LineWidth', 3.5)
-    plot(startPose(1), startPose(2), 'sg', 'MarkerSize', 8, 'LineWidth', 3.5)
+    plot(goalLocation(1), goalLocation(2), 'xr', 'MarkerSize', 8, 'LineWidth', 3.5)
+    plot(startLocation(1), startLocation(2), 'sg', 'MarkerSize', 8, 'LineWidth', 3.5)
     W.drawAllObstacles(); W.drawSensorRadius(planner.currentRobotState(1:2));
     drawnow
 end
@@ -177,9 +178,9 @@ while iteration < prePlanningIterationLimit %&& ~startFound
     end
 
     % Finding start config for the first time
-    if(~startFound && F.inAnyInlets(startPose))
+    if(~startFound && F.inAnyInlets(startConfig))
         
-        flag = planner.addStartNodeToFunnelRRG(F,C,G,W,T,startPose);
+        flag = planner.addStartNodeToFunnelRRG(F,C,G,W,T,startConfig);
         
         if ~flag
             iteration = iteration+1; %updating the iteration count if start config was found
@@ -263,7 +264,7 @@ if drawFlag
     set(gca,'FontName','Helvetica','FontSize',10, 'FontWeight','bold');
 end
 
-return
+% return
 
 %-----------------------------------------------------------%
 %% start of robot motion and online re-planning phase
@@ -481,8 +482,6 @@ traversedFunnelPath = traversedFunnelPath(1:count-1);
 %-----------------------------------------------------------%
 
 %% post-processing
-%clearvars -except planner F C G T W Q traversedPathLength drawFlag saveFlag ...
-%                    fileCount startPose goalPose dir success iteration
 
 if planner.goalCheck(planner.currentRobotState)
     fprintf('\n\n<strong>Success!! The robot has reached the goal location!</strong>\n');
@@ -510,8 +509,8 @@ if drawFlag
     plot(planner.currentRobotState(1),planner.currentRobotState(2), ...
              'dm', 'MarkerSize', 6, 'LineWidth', 3.5);
     C.drawSearchGraph();
-    plot(startPose(1), startPose(2), 'sg', 'MarkerSize', 8, 'LineWidth', 3.5)
-    plot(goalPose(1), goalPose(2), 'xr', 'MarkerSize', 8, 'LineWidth', 3.5)
+    plot(startLocation(1), startLocation(2), 'sg', 'MarkerSize', 8, 'LineWidth', 3.5)
+    plot(goalLocation(1), goalLocation(2), 'xr', 'MarkerSize', 8, 'LineWidth', 3.5)
     title('Overall funnel roadmap')
     set(gca,'FontName','Helvetica','FontSize',10, 'FontWeight','bold');
     W.drawAllObstacles();
@@ -521,7 +520,7 @@ if saveFlag
     %2 additional frames for more 'aesthetic' video
     fileCount = planner.saveData(F,C,G,W,fileSaveDir,fileCount);
     fileCount = planner.saveData(F,C,G,W,fileSaveDir,fileCount);
-    save([fileSaveDir 'problem.mat'],'startPose','goalPose','traversedPathLength','success','fileCount');
+    save([fileSaveDir 'problem.mat'],'startLocation','goalLocation','traversedPathLength','success','fileCount');
 end
 
 %-------------------------------------------------------------------------%

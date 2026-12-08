@@ -85,9 +85,11 @@ classdef configurationSpace < handle
         %-------------------------------------------------------------------------%
         %function to sample configurations
         
-        function sample = sampleNode(obj,W,startFound,robotMove)
+        function positionSample = sampleNode(obj,W,startFound,robotMove)
 
-            start = obj.startNode.pose;
+            start = obj.startNode.pose(1:2);
+
+            %once the robot starts moving
             if(robotMove)
                 prob = rand();
                 if prob < 0.9 %sample from the sensor radius with bias
@@ -96,16 +98,17 @@ classdef configurationSpace < handle
                     %r = 2*W.sensorRadius*rand() + W.toleranceLimit; 
                     xSample = (W.envUB_x - W.envLB_x)*rand() + W.envLB_x;
                     ySample = (W.envUB_y - W.envLB_y)*rand() + W.envLB_y;
-                    sample = [xSample ySample];
+                    positionSample = [xSample ySample];
                     return
                 end
 
                 theta  = 2*pi*rand();
-                sample = [start(1)+r*cos(theta) start(2)+r*sin(theta)];
+                positionSample = [start(1)+r*cos(theta) start(2)+r*sin(theta)];
                 %plot(sample(1),sample(2),'xb');
                 return
             end
-
+            
+            %before the robot moves (initial funnel roadmap construction)
             if(~startFound)
                 bias = 0.8; %0.9
             else
@@ -117,40 +120,49 @@ classdef configurationSpace < handle
                 %random sampling of nodes
                 xSample = (W.envUB_x - W.envLB_x)*rand() + W.envLB_x;
                 ySample = (W.envUB_y - W.envLB_y)*rand() + W.envLB_y;
-                sample = [xSample ySample];
+                positionSample = [xSample ySample];
             else
-                sample = start;
+                positionSample = start;
             end
 
         end
         
         %function to extrapolate to a new configuration from the nearest neighbor in
         %the existing RRG
-        function newNodePose = expandSearchGraph(obj,T,W,startFound,robotMove,epsilon,resolution)
+        function newNodePose = expandSearchGraph(obj,T,W,startFound,robotMove,epsilon,headingVals,resolution)
             
-            %sampling a point at random
-            sampledPoint = obj.sampleNode(W,startFound,robotMove);
-            %plot(sampledPoint(1),sampledPoint(2), 'xy','MarkerSize',7,'LineWidth',1.4)
-
-            nearestNode = T.kdFindNearestPayload(sampledPoint);
+            %sampling a xy position at random
+            sampledPosition = obj.sampleNode(W,startFound,robotMove);
+            
+            nearestNode = T.kdFindNearestPayload([sampledPosition 0]); %theta (heading) would be sampled later
               
-            distance = obj.computeEuclidianDist(nearestNode.pose,sampledPoint);
+            distance = obj.computeEuclidianDist(nearestNode.pose(1:2), sampledPosition);
             if(distance < epsilon)
-                newNodePose = sampledPoint;
+                newNodeXPosition = sampledPosition(1);
+                newNodeYPosition = sampledPosition(2);
             else
                 t = epsilon/distance;
-                newNodePose(1) = (1-t)*nearestNode.pose(1) + t*sampledPoint(1);
-                newNodePose(2) = (1-t)*nearestNode.pose(2) + t*sampledPoint(2);
-            end
+                newNodeXPosition = (1-t)*nearestNode.pose(1) + t*sampledPosition(1);
+                newNodeYPosition = (1-t)*nearestNode.pose(2) + t*sampledPosition(2);
+            end            
+
+            %saturating the newNodePosition to be within the workspace limits
+            newNodePose(1) = min(max(newNodeXPosition, W.envLB_x), W.envUB_x);
+            newNodePose(2) = min(max(newNodeYPosition, W.envLB_y), W.envUB_y);
             
-            %saturating the newNodePose to be within the workspace limits
-            newNodePose(1) = min(max(newNodePose(1), W.envLB_x), W.envUB_x);
-            newNodePose(2) = min(max(newNodePose(2), W.envLB_y), W.envUB_y);
+            %sampling a random heading value from the set of values
+            newNodePose(3) = headingVals(randi(numel(headingVals)));
 
             %round off to the resolution of the motion planner 
             % (necessary due to the use of a pre-computed funnel library)
-            temp = newNodePose ./ resolution;
-            newNodePose = round(temp) .* resolution;
+            temp = newNodePose(1:2) ./ resolution;
+            newNodePose(1:2) = round(temp) .* resolution;
+            
+            %if the start gets sampled because of the bias (during initial
+            %roadmap construction), then align the heading orientation as well
+            if newNodePose(1:2) == obj.startNode.pose(1:2)
+                newNodePose(3) = obj.startNode.pose(3);
+            end
         end
 
         %-------------------------------------------------------------------------%
@@ -183,9 +195,15 @@ classdef configurationSpace < handle
                 G.computeShortestPath(Q);
                 
                 nextFunnel = F.funnelEdges(tempStartVertex.vertexData(2));
-                if ~F.inFunnelInlet(nextFunnel,G.startVertex.pose)
-                    continue %we can't take this inlet, because it doesn't contain start pose
-                end
+
+                % F.inFunnelInlet(nextFunnel,G.startVertex.pose)
+                % inletCenter_configSpaceProjected = nextFunnel.trajectory_configurationSpace(:,1); %1 is inlet
+                % inletRegion_configSpaceProjected = nextFunnel.invariantSet_configurationSpace(:,:,1); %1 is inlet
+                % (G.startVertex.pose'-inletCenter_configSpaceProjected)'*inletRegion_configSpaceProjected*(G.startVertex.pose'-inletCenter_configSpaceProjected)
+
+                % if ~F.inFunnelInlet(nextFunnel,G.startVertex.pose)
+                %     continue %we can't take this inlet, because it doesn't contain start pose
+                % end
                                 
                 if G.startVertex.cost < prevBest
                     prevBest = G.startVertex.cost;
@@ -269,15 +287,15 @@ classdef configurationSpace < handle
 
             nodes = NaN(obj.numNodes,2);
             for i=1:obj.numNodes
-                nodes(i,:) = obj.graphNodes(i).pose;
+                nodes(i,:) = obj.graphNodes(i).pose(1:2);
             end
             
             % a bit of data processing for faster plotting
             edges = NaN(3*obj.numEdges,2);
             for i=3:3:3*obj.numEdges
                 tempEdge = obj.graphEdges(i/3);
-                edges(i-2,:) = obj.graphNodes(tempEdge.child).pose; % edge starts
-                edges(i-1,:) = obj.graphNodes(tempEdge.parent).pose; % edge ends
+                edges(i-2,:) = obj.graphNodes(tempEdge.child).pose(1:2); % edge starts
+                edges(i-1,:) = obj.graphNodes(tempEdge.parent).pose(1:2); % edge ends
             end 
             
             plot(edges(:,1),edges(:,2),'Color',[0.3010, 0.7450, 0.9330],'LineWidth',3); % [0, 0.4470, 0.7410]
@@ -300,8 +318,8 @@ classdef configurationSpace < handle
                     continue
                 end
 
-                edges(i-2,:) = obj.graphNodes(tempNode.parent).pose; % edge starts
-                edges(i-1,:) = tempNode.pose; % edge ends
+                edges(i-2,:) = obj.graphNodes(tempNode.parent).pose(1:2); % edge starts
+                edges(i-1,:) = tempNode.pose(1:2); % edge ends
             end 
 
             %plot(edges(:,1),edges(:,2),'Color','y','LineWidth',2.7); %[0, 0.4470, 0.7410], [0.3010, 0.7450, 0.9330] 
@@ -314,8 +332,8 @@ classdef configurationSpace < handle
         function drawPathToGoal(obj)
     
             %drawSearchTree(obj);
-            start = obj.startNode.pose;
-            goal = obj.goalNode.pose;
+            start = obj.startNode.pose(1:2);
+            goal = obj.goalNode.pose(1:2);
             delta = 0.1;
             
             if obj.startNode.index == obj.goalNode.index %if already at start
@@ -334,9 +352,9 @@ classdef configurationSpace < handle
                     %break
                 end
 
-                goalBranch(j,:) = temp.pose;  
+                goalBranch(j,:) = temp.pose(1:2);  
                 temp = obj.graphNodes(temp.parent);
-                if abs(temp.pose - goal) < delta
+                if abs(temp.pose(1:2) - goal) < delta
                     goalBranch(j+1,:)=goal;
                     break
                 end

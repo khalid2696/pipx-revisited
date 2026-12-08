@@ -150,8 +150,8 @@ classdef forestEnvironment < handle
                 
                 size = obj.sizeRange(1) + (obj.sizeRange(2) - obj.sizeRange(1))*rand();
 
-                if (obj.euclidianDist(location,goalPose) < size+obj.toleranceLimit) || ...
-                        (obj.euclidianDist(location,robotPose) < size+obj.toleranceLimit)
+                if (obj.euclidianDist(location,goalPose(1:2)) < size+obj.toleranceLimit) || ...
+                        (obj.euclidianDist(location,robotPose(1:2)) < size+obj.toleranceLimit)
                     continue %explicitly avoid obstacles occluding start or goal location
                 end
 
@@ -204,8 +204,8 @@ classdef forestEnvironment < handle
 
                 size = obj.sizeRange(1) + (obj.sizeRange(2) - obj.sizeRange(1))*rand();
 
-                if (obj.euclidianDist(location,goalPose) < size+obj.toleranceLimit) || ...
-                        (obj.euclidianDist(location,robotPose) < size+obj.toleranceLimit)
+                if (obj.euclidianDist(location,goalPose(1:2)) < size+obj.toleranceLimit) || ...
+                        (obj.euclidianDist(location,robotPose(1:2)) < size+obj.toleranceLimit)
                     continue %explicitly avoid obstacles occluding start or goal location
                 end
 
@@ -287,7 +287,7 @@ classdef forestEnvironment < handle
                     continue
                 end
 
-                nodes = findNodesWithinEachObstacle(obj,C,tree,obstacles{i});   
+                nodes = obj.findNodesWithinEachObstacle(C,tree,obstacles{i});   
                 collisionNodes = [collisionNodes nodes'];
             end
         end
@@ -300,7 +300,7 @@ classdef forestEnvironment < handle
                 return %if the obstacle is not active continue
             end
 
-            centre  = obstacle.location;
+            centre  = [obstacle.location pi/2];
             epsilon = obstacle.radius; 
 
             nodes = tree.kdFindWithinRangePayload(epsilon,centre);
@@ -323,21 +323,21 @@ classdef forestEnvironment < handle
                     continue
                 end
 
-                edges = findEdgesWithinEachObstacle(obj,F,G,tree,obstacles{i});
+                edges = obj.findEdgesWithinEachObstacle(F,G,tree,obstacles{i});
                 collisionEdges = [collisionEdges edges'];
             end
         end
         
 
-        function edges = findEdgesWithinEachObstacle(obj,F,G,tree,thisObstacle)
+        function edges = findEdgesWithinEachObstacle(obj,F,G,tree,obstacle)
                 
-            if thisObstacle.status == 0 
+            if obstacle.status == 0 
                 edges = [];
                 return %if the obstacle is not active continue
             end
 
-            centre  = thisObstacle.location;
-            epsilon = thisObstacle.radius + obj.toleranceLimit; %extra-padding
+            centre  = [obstacle.location pi/2];
+            epsilon = obstacle.radius + obj.toleranceLimit; %extra-padding
 
             nodes = tree.kdFindWithinRangePayload(epsilon,centre);         
             motionEdgeIndices = [];      
@@ -351,7 +351,7 @@ classdef forestEnvironment < handle
                 %plot(thisNode.pose(1),thisNode.pose(2),'xg','MarkerSize',15,'LineWidth',3);
                 %drawnow
                 
-                motionEdgeIndices = [motionEdgeIndices, findEdgesInAugmentedGraph(obj,G,thisNode,thisObstacle)];
+                motionEdgeIndices = [motionEdgeIndices, obj.findEdgesInAugmentedGraph(G,thisNode,obstacle)];
             end
 
             
@@ -381,7 +381,7 @@ classdef forestEnvironment < handle
             end
             
             %store the edges data to this obstacle
-            thisObstacle.edgesWithin = edges;
+            obstacle.edgesWithin = edges;
             %!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!%
             %!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!%
             %consider changing storing edges directly to edgeIndices
@@ -420,7 +420,7 @@ classdef forestEnvironment < handle
                 tempTail = G.graphVertices(tempEdge.child);
 
                 %Collision check to see whether edge is in collision
-                if obj.edgeCollisionFreeWithThisObstacle(tempHead.pose,tempTail.pose,thisObstacle)
+                if obj.edgeCollisionFreeWithThisObstacle(tempHead.pose(1:2),tempTail.pose(1:2),thisObstacle)
                     %fprintf('\n\n The edge that was skipped: %d',tempEdge.index);
                     %plot([tempHead.pose(1); tempTail.pose(1)], [tempHead.pose(2); tempTail.pose(2)],'g','LineWidth',3)
                     continue
@@ -455,7 +455,7 @@ classdef forestEnvironment < handle
                 tempTail = G.graphVertices(tempEdge.child);
 
                 %Collision check to see whether edge is in collision
-                if obj.edgeCollisionFreeWithThisObstacle(tempHead.pose,tempTail.pose,thisObstacle)
+                if obj.edgeCollisionFreeWithThisObstacle(tempHead.pose(1:2),tempTail.pose(1:2),thisObstacle)
                     %fprintf('\n\n The edge that was skipped: %d',tempEdge.index);
                     %plot([tempHead.pose(1); tempTail.pose(1)], [tempHead.pose(2); tempTail.pose(2)],'g','LineWidth',3)
                     continue

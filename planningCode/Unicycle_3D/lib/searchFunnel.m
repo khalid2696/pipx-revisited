@@ -29,6 +29,7 @@ classdef searchFunnel < handle
         resolution
         configXArray
         configYArray
+        configThetaArray
         
         %dimensions of the various spaces: state, configuration & workspace
         stateSpaceDimensionIndices
@@ -75,9 +76,10 @@ classdef searchFunnel < handle
         
             obj.configXArray = -obj.extendDistance:1/obj.resolution(1):obj.extendDistance;
             obj.configYArray = -obj.extendDistance:1/obj.resolution(2):obj.extendDistance;
+            obj.configThetaArray = [pi/4, pi/3, pi/2, 2*pi/3, 3*pi/4];
 
-            obj.stateSpaceDimensionIndices = 1:3;     %3-state system
-            obj.CspaceDimensionIndices = [1 2];  %x-y configuration space
+            obj.stateSpaceDimensionIndices = [1 2 3];     %3-state system
+            obj.CspaceDimensionIndices = [1 2 3];  %x-y configuration space
             obj.workspaceDimensionIndices = [1 2]; %x-y workspace
             
             obj.useNewColorForPlotting = true; %true for paper plotting
@@ -135,7 +137,7 @@ classdef searchFunnel < handle
                 end
                 
                 %if it's "too small" of a distance (delta), continue
-                if obj.euclidianDist(thisNeighbor.pose,newNode.pose) < delta
+                if obj.euclidianDist(thisNeighbor.pose(1:2),newNode.pose(1:2)) < delta
                     %disp('A "small-hop" neighbor encountered.. discarding it!')
                     continue
                 end
@@ -153,7 +155,7 @@ classdef searchFunnel < handle
                 %---------------------------------------------------------------%
                 %rough sanity check before subsequent computations
                 %Note: make sense only for "almost-holonomic" robots
-                if ~W.edgeCollisionFree(thisNeighbor.pose,newNode.pose)
+                if ~W.edgeCollisionFree(thisNeighbor.pose(1:2),newNode.pose(1:2))
                     continue
                 end
 
@@ -164,14 +166,14 @@ classdef searchFunnel < handle
                     continue
                 end
 
-                if ~W.funnelCollisionFree(funnelEdge) %|| ~W.edgeCollisionFree(thisNeighbor.pose,newNode.pose))
+                if ~W.funnelCollisionFree(funnelEdge)
                     continue
                 end           
 
                 %funnels and edges direction are swapped (because of reverse search)
                 funnelEdge.child = thisNeighbor.index; funnelEdge.parent = newNode.index;
 
-                edgeCost = C.computeCostFn(thisNeighbor.pose,newNode.pose);
+                edgeCost = C.computeCostFn(thisNeighbor.pose(1:2),newNode.pose(1:2));
                 funnelEdge.cost = edgeCost;
                 funnelEdge.nominalCost = obj.computeNominalTrajectoryLength(funnelEdge);
 
@@ -195,7 +197,7 @@ classdef searchFunnel < handle
                 %----------------------------------------------------------------%
                 %rough sanity check before subsequent computations
                 %Note: make sense only for "almost-holonomic" robots
-                if ~W.edgeCollisionFree(thisNeighbor.pose,newNode.pose)
+                if ~W.edgeCollisionFree(thisNeighbor.pose(1:2),newNode.pose(1:2))
                     continue
                 end
 
@@ -205,14 +207,14 @@ classdef searchFunnel < handle
                     continue
                 end
 
-                if ~W.funnelCollisionFree(funnelEdge) %|| ~W.edgeCollisionFree(thisNeighbor.pose,newNode.pose))
+                if ~W.funnelCollisionFree(funnelEdge)
                     continue
                 end
 
                 %funnels and edges direction are swapped (because of reverse search)
                 funnelEdge.child = newNode.index; funnelEdge.parent = thisNeighbor.index;
 
-                edgeCost = C.computeCostFn(newNode.pose,thisNeighbor.pose);
+                edgeCost = C.computeCostFn(newNode.pose(1:2),thisNeighbor.pose(1:2));
                 funnelEdge.cost = edgeCost;
                 funnelEdge.nominalCost = obj.computeNominalTrajectoryLength(funnelEdge);
 
@@ -242,9 +244,6 @@ classdef searchFunnel < handle
         %new functions added (Jul '24)
         function funnelEdge = steer(obj,parentNode,desiredConfig)
     
-            %funnel = obj.findFunnel(parentNode.pose,desiredConfig);
-            %shiftVector = [parentNode.pose 0]; %start point -- x, y and z
-
             funnel = obj.findFunnel(desiredConfig, parentNode.pose);
 
             if isempty(funnel)
@@ -258,8 +257,9 @@ classdef searchFunnel < handle
             
             %assigning the trajectory
             funnelEdge.trajectory_stateSpace = funnel.trajectory; %just for initialisation
+            
             %shifting the trajectory along the cyclic coordinates
-            shiftVector = desiredConfig; %cyclic coordinates -- x and y
+            shiftVector = [desiredConfig(1:2) 0]; %cyclic coordinates -- x and y
             funnelEdge.trajectory_stateSpace = obj.shiftAlongCyclicCoordinates(funnelEdge,shiftVector);
             
             %assigning the invariant sets
@@ -351,7 +351,7 @@ classdef searchFunnel < handle
         end
         
         %new function added!
-        function check = inAnyInlets(obj,configurationPose) %2D configuration for now
+        function check = inAnyInlets(obj,configurationPose) %3D configuration
 
             check = 0;
             
@@ -359,7 +359,7 @@ classdef searchFunnel < handle
                 
                 thisFunnel = obj.funnelEdges(i);
                 
-                if obj.notInBoudingCircle(thisFunnel.trajectory_workSpace, configurationPose)
+                if obj.notInBoudingCircle(thisFunnel.trajectory_configurationSpace(1:2)', configurationPose(1:2)')
                     continue
                 end 
             
@@ -371,14 +371,14 @@ classdef searchFunnel < handle
         end
         
         %new function added!
-        function check = inFunnelInlet(obj,funnel,configurationPose) %2D configuration for now
+        function check = inFunnelInlet(obj,funnel,configurationPose) %3D configuration
 
             check = 0;
             
-            inletCenter_workspaceProjected = funnel.trajectory_workSpace(:,1); %1 is inlet
-            inletRegion_workspaceProjected = funnel.invariantSet_workSpace(:,:,1); %1 is inlet
+            inletCenter_configSpaceProjected = funnel.trajectory_configurationSpace(:,1); %1 is inlet
+            inletRegion_configSpaceProjected = funnel.invariantSet_configurationSpace(:,:,1); %1 is inlet
             
-            if(obj.inBasin(inletCenter_workspaceProjected,inletRegion_workspaceProjected,configurationPose))
+            if(obj.inBasin(inletCenter_configSpaceProjected,inletRegion_configSpaceProjected,configurationPose))
                 check = 1;        
                 return
             end
@@ -529,12 +529,12 @@ classdef searchFunnel < handle
             
             if obj.useNewColorForPlotting
                 colorScheme = newColorScheme();
-                start = obj.startNode.pose;
-                goal = obj.goalNode.pose;
+                start = obj.startNode.pose(1:2);
+                goal = obj.goalNode.pose(1:2);
                 delta = 0.01;
                 tempNode = obj.startNode;
                 while 1
-                    if abs(tempNode.pose - goal) < delta
+                    if abs(tempNode.pose(1:2) - goal) < delta
                         break
                     end
                     if (isnan(tempNode.parent))
@@ -553,15 +553,15 @@ classdef searchFunnel < handle
                 return
             end
             
-            start = obj.startNode.pose;
-            goal = obj.goalNode.pose;
+            start = obj.startNode.pose(1:2);
+            goal = obj.goalNode.pose(1:2);
             delta = 0.01;
             
             %Constructing the goal branch by backtracking through parent pointers
             tempNode = obj.startNode;
             while 1
                 
-                if abs(tempNode.pose - goal) < delta
+                if abs(tempNode.pose(1:2) - goal) < delta
                     break
                 end
                 
@@ -966,8 +966,8 @@ classdef searchFunnel < handle
         %Function to determine whether a point lies inside an ellipse or not
         % (x'-x_c)'*Ellipsoid*(x'-x_c) < 1 implies x is within ellipsoid 
         function check = inBasin(obj,x_c, Ellipsoid, x)
-            check = 0;
-            
+            check = 0;            
+
             if (x'-x_c)'*Ellipsoid*(x'-x_c) < 1
                 check=1;
                 return

@@ -89,7 +89,7 @@ classdef searchGraph < handle
                 thisNode.outletVertices(end+1) = outletVertex.index;
 
                 %motion-edge (corresponding to in-funnel *to* new node)
-                edgeCost = C.computeCostFn(thisInNeighbor.pose,thisNode.pose);
+                edgeCost = C.computeCostFn(thisInNeighbor.pose(1:2),thisNode.pose(1:2));
 
                 tempMotionEdge = edgeStruct(nan, [inletVertex.index outletVertex.index], edgeCost);
                 tempMotionEdge.type = 1; %motion-edge
@@ -120,7 +120,7 @@ classdef searchGraph < handle
                 thisOutNeighbor.outletVertices(end+1) = outletVertex.index;
 
                 %motion-edge (corresponding to out-funnel *from* new node)
-                edgeCost = C.computeCostFn(thisNode.pose,thisOutNeighbor.pose);
+                edgeCost = C.computeCostFn(thisNode.pose(1:2),thisOutNeighbor.pose(1:2));
 
                 tempMotionEdge = edgeStruct(nan, [inletVertex.index outletVertex.index], edgeCost);
                 tempMotionEdge.type = 1; %motion-edge
@@ -131,11 +131,11 @@ classdef searchGraph < handle
                 outletVertex.inEdges = tempMotionEdge.index;
             end
 
-            addContinuityEdges(obj,F,thisNode);
+            obj.addContinuityEdges(F,thisNode);
 
             for i=1:length(thisNode.outNeighbors) %adding continuity edges to this node's outneighbors 
                 thisNeighbor = C.graphNodes(thisNode.outNeighbors(i));
-                addContinuityEdges(obj,F,thisNeighbor);
+                obj.addContinuityEdges(F,thisNeighbor);
             end
 
         end
@@ -152,12 +152,11 @@ classdef searchGraph < handle
                 for j=1:length(thisNode.inletVertices)
                     tempInletVertex = obj.graphVertices(thisNode.inletVertices(j));
 
-                    %if already checked previosuly continue 
-                    %implemented by checking whether it already it's in the previous list
+                    %if already checked previously continue 
+                    %implemented by checking whether it's already in the previous list
                     if ismember(tempInletVertex.index,thisOutletVertex.outNeighbors)
                        continue
-                    end
-                    
+                    end                    
 
                     %first-check to rule out the case of encountering goal region
                     %vertexData - [goalIndex (= 1) | NaN]
@@ -212,7 +211,7 @@ classdef searchGraph < handle
         %compute the heuristic from current vertex to .. 
         %goal (forward search)/start (reverse search)
         function h = computeHeuristic(obj,vertex,start)
-            h = 1.0*obj.computeEuclidianDist(vertex.pose,start.pose); 
+            h = 1.0*obj.computeEuclidianDist(vertex.pose(1:2),start.pose(1:2)); 
         end
         
         function obj = updatekm(obj,C)
@@ -298,7 +297,7 @@ classdef searchGraph < handle
             
             nodes = NaN(obj.numVertices,2);
             for i=1:obj.numVertices
-                nodes(i,:) = obj.graphVertices(i).pose;
+                nodes(i,:) = obj.graphVertices(i).pose(1:2);
                 
                 %tempVertex  = obj.graphVertices(i);
                 %nodes(i,:) = C.graphNodes(tempVertex.vertexData(1)).pose;
@@ -319,10 +318,10 @@ classdef searchGraph < handle
                 end
                     
                 tempChildVertex = obj.graphVertices(tempEdge.child);
-                edges(i-2,:) = tempChildVertex.pose; % edge starts
+                edges(i-2,:) = tempChildVertex.pose(1:2); % edge starts
                 
                 tempParentVertex = obj.graphVertices(tempEdge.parent);
-                edges(i-1,:) = tempParentVertex.pose; % edge ends
+                edges(i-1,:) = tempParentVertex.pose(1:2); % edge ends
                 
                 someRand = 2*pi*rand();
                 someLength = 0.75*[cos(someRand) sin(someRand)];
@@ -364,8 +363,8 @@ classdef searchGraph < handle
                     continue
                 end
 
-                edges(i-1,:) = tempParentVertex.pose; % edge ends
-                edges(i-2,:) = obj.graphVertices(tempParentVertex.parent).pose; %next outlet
+                edges(i-1,:) = tempParentVertex.pose(1:2); % edge ends
+                edges(i-2,:) = obj.graphVertices(tempParentVertex.parent).pose(1:2); %next outlet
             end 
 
             %plot(edges(:,1),edges(:,2),'Color','y','LineWidth',2.7); %[0, 0.4470, 0.7410], [0.3010, 0.7450, 0.9330] 
@@ -378,8 +377,8 @@ classdef searchGraph < handle
         function drawPathToGoal(obj)
     
             %drawSearchTree(obj);
-            start = obj.startVertex.pose;
-            goal = obj.goalVertex.pose;
+            start = obj.startVertex.pose(1:2);
+            goal = obj.goalVertex.pose(1:2);
             delta = 0.1;
 
             j = 1;
@@ -394,9 +393,9 @@ classdef searchGraph < handle
                     %break
                 end
 
-                goalBranch(j,:) = temp.pose;  
+                goalBranch(j,:) = temp.pose(1:2);  
                 temp = obj.graphVertices(temp.parent);
-                if abs(temp.pose - goal) < delta
+                if abs(temp.pose(1:2) - goal) < delta
                     goalBranch(j+1,:)=goal;
                     break
                 end
