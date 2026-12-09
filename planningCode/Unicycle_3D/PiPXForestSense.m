@@ -26,11 +26,11 @@ clc; clearvars; close all; clear functions
 addpath('./lib/');
 
 %configurable flags
-drawFlag = 0;
+drawFlag = 1;
 saveFlag = 0;
 videoFlag = 0;
 fileCount = 1; %for saving files in /temp/ folder
-drawForPaper = 1;
+drawForPaper = 0;
 
 %Assigning values to algorithm parameters
 extendDistance = 4;          %extend-distance
@@ -43,7 +43,7 @@ robotMovementFrequency = 3; %decreasing this parameter increases the robot speed
 sensingFrequency = robotMovementFrequency; %for this particular forest-sense planning problem
 
 if ~exist('numTreeObstacles', 'var') 
-    numTreeObstacles = 5; %15
+    numTreeObstacles = 10; %15
 end
 
 if ~exist('fileSaveDir', 'var') && saveFlag
@@ -82,8 +82,11 @@ if drawFlag
 end
 W.useNewColorForPlotting = drawForPaper;
 
-startLocation = [(envLB_x+envUB_x)/2, envLB_y+5];
-goalLocation =  [(envLB_x+envUB_x)/2, envUB_y-5];
+% startLocation = [(envLB_x+envUB_x)/2, envLB_y+5];
+% goalLocation =  [(envLB_x+envUB_x)/2, envUB_y-5];
+
+startLocation = [(envLB_x+envUB_x)/4, envLB_y+5];
+goalLocation =  [3*(envLB_x+envUB_x)/4, envUB_y-5];
 
 %round off to nearest integer (resolution of the motion planner)
 temp = startLocation ./ funnelLibraryResolution;
