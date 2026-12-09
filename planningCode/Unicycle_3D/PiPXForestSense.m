@@ -34,8 +34,8 @@ drawForPaper = 0;
 
 %Assigning values to algorithm parameters
 extendDistance = 4;          %extend-distance
-prePlanningIterationLimit = 250; %250 and 300
-totalIterationLimit = 350; %Maximum number of iterations %keep it less than 300 always!
+prePlanningIterationLimit = 600; %250 and 300
+totalIterationLimit = 650; %Maximum number of iterations %keep it less than 300 always!
 idleTimeLimit = 10;
 
 planningFrequency = 1;
@@ -43,7 +43,7 @@ robotMovementFrequency = 3; %decreasing this parameter increases the robot speed
 sensingFrequency = robotMovementFrequency; %for this particular forest-sense planning problem
 
 if ~exist('numTreeObstacles', 'var') 
-    numTreeObstacles = 10; %15
+    numTreeObstacles = 20; %15
 end
 
 if ~exist('fileSaveDir', 'var') && saveFlag
@@ -58,7 +58,7 @@ end
 
 envLB_x = 0; envLB_y = 0;
 envUB_x = 30; envUB_y = 50;
-obstacleSizeRange = [1 2.5]; %radius of circular obstacles
+obstacleSizeRange = [1 2]; %radius of circular obstacles
 robotSensorRadius = 3*extendDistance; %assuming robot can sense obstacles in 3 times the max move distance
 
 W = forestEnvironment(envLB_x,envUB_x,envLB_y,envUB_y,robotSensorRadius,obstacleSizeRange,extendDistance,'sensing'); 
@@ -91,10 +91,16 @@ startLocation = round(temp) .* funnelLibraryResolution;
 temp = goalLocation ./ funnelLibraryResolution;
 goalLocation = round(temp) .* funnelLibraryResolution;
 
-% initialize robot state according to the startConfig
-startConfig = [startLocation pi/2]; goalConfig = [goalLocation pi/2];
-planner.startConfig = startConfig; planner.goalConfig = goalConfig; %assuming pointing north at both start and goal
-planner.currentRobotState = planner.startConfig';
+%assign random start and goal orientation from the list of values
+possibleHeadingVals = [pi/4, pi/3, pi/2, 2*pi/3, 3*pi/4];
+startOrientation = possibleHeadingVals(randi(numel(possibleHeadingVals)));
+goalOrientation = possibleHeadingVals(randi(numel(possibleHeadingVals)));
+
+%assign start and goal configurations
+startConfig = [startLocation startOrientation]; 
+goalConfig = [goalLocation goalOrientation];
+planner.startConfig = startConfig; planner.goalConfig = goalConfig;
+planner.currentRobotState = planner.startConfig'; % initialize robot state according to the startConfig
 
 %initially adding obstacles
 W.addDynamicObstacles(numTreeObstacles,startLocation,goalLocation); %argin - #obstacles, robot location, goal location

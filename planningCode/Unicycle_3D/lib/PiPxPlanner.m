@@ -160,8 +160,6 @@ classdef PiPxPlanner < handle
 
             %update pose information of robot node in the graph
             C.currentRobotNode.pose = obj.currentRobotState(1:3)';
-
-            C.currentRobotNode.pose
         end
         
         function newState = simulateClosedLoopDynamics(obj, funnelEdge, integrator)
@@ -220,7 +218,7 @@ classdef PiPxPlanner < handle
         function makeDynamicChangesToGraph(obj,F,C,G,Q,W,T,varargin)   
         
             if strcmpi(W.mode, 'sensing') 
-                exploredObstacles = W.senseObstacles(C.currentRobotNode.pose(1:2)'); %sense from the middle
+                exploredObstacles = W.senseObstacles(C.currentRobotNode.pose(1:2)); %sense from the middle
                 modifiedEdges = W.getModifiedEdges(F,C,G,T,exploredObstacles);
             elseif strcmpi(W.environmentType, 'forest') && strcmpi(W.mode, 'dynamic') 
                 numChangedObstacles = ceil(W.numObstacles * W.dynamicity/100);

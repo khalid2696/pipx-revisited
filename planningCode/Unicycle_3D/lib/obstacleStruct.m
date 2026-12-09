@@ -62,7 +62,7 @@ classdef obstacleStruct < handle
             if nargin == 2
                 obj.radius = 2 + 4*rand();
             elseif nargin == 3
-                obj.radius = size; %lies within range of 2 to 6 units
+                obj.radius = size;
             end 
         end 
     end

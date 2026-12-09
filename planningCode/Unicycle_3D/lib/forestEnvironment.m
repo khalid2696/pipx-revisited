@@ -133,7 +133,7 @@ classdef forestEnvironment < handle
             
         end
         
-        function addedObstacles = addDynamicObstacles(obj,numObstacles,robotPose,goalPose,varargin) %n - number of obstacles
+        function addedObstacles = addDynamicObstacles(obj,numObstacles,robotLocation,goalLocation,varargin) %n - number of obstacles
             
             addedObstacles = cell(numObstacles,1);
 
@@ -141,17 +141,18 @@ classdef forestEnvironment < handle
             while count<=numObstacles
                 
                 if isempty(varargin) %if location is not specified
-                    location = rand(1,2).*(obj.envUB_x - obj.envLB_x) + obj.envLB_x;
+                    location(1) = rand()*(obj.envUB_x - obj.envLB_x) + obj.envLB_x;
+                    location(2) = rand()*(obj.envUB_y - obj.envLB_y) + obj.envLB_y;
                 else
                     randRadius = rand()*obj.sensorRadius;
                     randTheta = rand()*2*pi;
-                    location = [robotPose(1) + randRadius*cos(randTheta), robotPose(2) + randRadius*sin(randTheta)];  
+                    location = [robotLocation(1) + randRadius*cos(randTheta), robotLocation(2) + randRadius*sin(randTheta)];  
                 end
                 
                 size = obj.sizeRange(1) + (obj.sizeRange(2) - obj.sizeRange(1))*rand();
 
-                if (obj.euclidianDist(location,goalPose(1:2)) < size+obj.toleranceLimit) || ...
-                        (obj.euclidianDist(location,robotPose(1:2)) < size+obj.toleranceLimit)
+                if (obj.euclidianDist(location,goalLocation(1:2)) < size+obj.toleranceLimit) || ...
+                        (obj.euclidianDist(location,robotLocation(1:2)) < size+obj.toleranceLimit)
                     continue %explicitly avoid obstacles occluding start or goal location
                 end
 
@@ -301,7 +302,7 @@ classdef forestEnvironment < handle
             end
 
             centre  = [obstacle.location pi/2];
-            epsilon = obstacle.radius; 
+            epsilon = obstacle.radius + obj.toleranceLimit; 
 
             nodes = tree.kdFindWithinRangePayload(epsilon,centre);
             obstacle.nodesWithin = nodes;   
@@ -337,7 +338,7 @@ classdef forestEnvironment < handle
             end
 
             centre  = [obstacle.location pi/2];
-            epsilon = obstacle.radius + obj.toleranceLimit; %extra-padding
+            epsilon = obstacle.radius + 2*obj.toleranceLimit; %extra-padding
 
             nodes = tree.kdFindWithinRangePayload(epsilon,centre);         
             motionEdgeIndices = [];      

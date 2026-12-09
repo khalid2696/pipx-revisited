@@ -2,8 +2,8 @@ clc; clearvars; close all
 
 %% Experiment settings
 % options: 'forest_sense' -- 15:5:30, 'road_sense' -- 5:5:15
-expType = 'road_sense';
-numObstaclesArray = 5:2:15;
+expType = 'forest_sense';
+numObstaclesArray = 15:5:30;
 
 numTrials = 100;
 gitCommitTag = '9b10827';               % for reproducibility / version control

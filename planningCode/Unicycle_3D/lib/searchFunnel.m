@@ -288,7 +288,8 @@ classdef searchFunnel < handle
             [~, closestXIndex] = min(abs(obj.configXArray - deltaQ(1)));  
             [~, closestYIndex] = min(abs(obj.configYArray - deltaQ(2)));
             
-            dictionaryKey = [obj.configXArray(closestXIndex), obj.configYArray(closestYIndex), pi/2, pi/2];
+            % dictionaryKey = [obj.configXArray(closestXIndex), obj.configYArray(closestYIndex), pi/2, pi/2];
+            dictionaryKey = [obj.configXArray(closestXIndex), obj.configYArray(closestYIndex), parentConfig(3), desiredConfig(3)];
             
             if isKey(obj.funnelLibrary, num2str(dictionaryKey))
                 funnel = obj.funnelLibrary(num2str(dictionaryKey));
@@ -303,11 +304,12 @@ classdef searchFunnel < handle
             %Constructing the shift matrix
             shiftVector = zeros(size(funnelEdge.trajectory_stateSpace,1), 1);
             
+            
             for i=1:length(obj.CspaceDimensionIndices)
                 shiftVector(obj.CspaceDimensionIndices(i)) = cyclicCoords(i);
             end
 
-            shiftArray = ones(length(funnelEdge.time),1)*shiftVector'; %no shift along velocity!      
+            shiftArray = ones(length(funnelEdge.time),1)*shiftVector';
             
             %transposing: N * nx -> nx * N (to match convention)
             shiftArray = shiftArray';
