@@ -20,7 +20,7 @@
 % out of or in connection with the software or the use or other dealings in
 % the software.
 
-% clc; clearvars; close all; clear functions
+clc; clearvars; close all; clear functions
 
 % adding paths to code libraries (local and shared cross-system libs)
 addpath('./lib/');
@@ -30,7 +30,7 @@ drawFlag = 0;
 saveFlag = 0;
 videoFlag = 0;
 fileCount = 1; %for saving files in /temp/ folder
-drawForPaper = 0;
+drawForPaper = 1;
 
 %Assigning values to algorithm parameters
 extendDistance = 4;          %extend-distance
@@ -43,7 +43,7 @@ robotMovementFrequency = 3; %decreasing this parameter increases the robot speed
 sensingFrequency = robotMovementFrequency; %for this particular forest-sense planning problem
 
 if ~exist('numTreeObstacles', 'var') 
-    numTreeObstacles = 20; %15
+    numTreeObstacles = 5; %15
 end
 
 if ~exist('fileSaveDir', 'var') && saveFlag
@@ -345,24 +345,54 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
         
         if drawForPaper %pretty plots for the paper
             %instantiate an empty figure (for IJRR paper)
-            fig = ijrr_fig('single', 1); %single column | ratio of height/width
+            fig = ijrr_fig('single', 1.4); %single column | ratio of height/width
             axis equal; hold on
             xlim([W.envLB_x W.envUB_x])
             ylim([W.envLB_y W.envUB_y])
             %rectangle('Position',[W.envLB_x, W.envLB_y, W.envUB_x - W.envLB_x, W.envUB_y - W.envLB_y]) %lower-left corner, width, height
             
-            xticks(0:25:50); yticks(0:25:50);
+            xticks(0:15:30); yticks(0:25:50);
             title(sprintf('{\\itt} = %.2f s', elapsedTime));
 
             W.drawSensorRadius(planner.currentRobotState(1:2));
-            F.drawSearchFunnel();
-            plot(planner.currentRobotState(1), planner.currentRobotState(2), 'd', 'MarkerFaceColor', colorScheme.robot, ...
-                    'MarkerEdgeColor', 'k', 'MarkerSize', 5, 'LineWidth', 0.5);   % robot
+            
+            %compute the shortest funnel-path just for visualization
+            status = C.findBestInletAtStartNode(G,F,Q);
+            
+            if status
+                C.findParentInletsAtEachNode(G);
+                F.constructShortestFunnelPath(G);
+    
+                F.drawSearchFunnel();
+                plot(planner.currentRobotState(1), planner.currentRobotState(2), 'd', 'MarkerFaceColor', colorScheme.robot, ...
+                        'MarkerEdgeColor', 'k', 'MarkerSize', 7, 'LineWidth', 0.5);   % robot
+            
+                F.drawGoalBranch(); W.drawAllObstacles();
+                %drawnow
+            end
+            
+            % Save the figures:
+            % 1) Global view, no inset
+            % ijrr_save(fig, ['forest_sense_' num2str(iteration)], 'png', Folder='./paper_figures/forest');
+            fig_name = ['./paper_figures/forest/forest_sense_' num2str(iteration)];
+            print(fig, fig_name, '-dpng', '-r1000');            
+            
+            % 2) Same figure with a zoom inset near the robot
+            ax = gca;                               
+            robotXY = F.startNode.pose(1:2);
+            insetSize = 6; %in meters (workspace)  % +/- 7 m window
+            region = [robotXY(1) + [-insetSize insetSize], robotXY(2) + [-insetSize insetSize]];
+
+            funnelPathXY = planner.solutionNodesXY(F); % N x 2: robot -> goal node positions
+            addZoomInset(ax, robotXY, HalfWidth=insetSize, Size=0.5, Corner='auto', Avoid=[F.goalNode.pose(1:2); funnelPathXY], ...
+                DrawFcn=@(a) planner.drawInsetScene(a, F, W, region));
+
+            print(fig, [fig_name '_inset'], '-dpng', '-r1000');
         end
 
         %robot-motion
         disp(' '); disp(' ');
-        movementSkip = 2; %simulate higher robot-speed by increasing movementSkip parameter
+        movementSkip = 1; %simulate higher robot-speed by increasing movementSkip parameter
         for movement = 1:movementSkip
 
             %This is the step that computes solution funnel-path,
@@ -403,14 +433,6 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
             
         end
 
-        %save
-        if drawForPaper
-            F.drawGoalBranch(); W.drawAllObstacles();
-            drawnow
-
-            ijrr_save(fig, ['forest_sense_' num2str(iteration)], 'png', Folder='./paper_figures');
-        end
-
         %print some status message and update progress variables
         if ~robotMoveStatus
             C.startNode = C.previousRobotNode; F.startNode = C.startNode;
@@ -420,6 +442,9 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
             fprintf('\nRobot idle for %d time-steps\n',idleTime);
         end
         
+        if drawForPaper
+            close(fig);
+        end
     end
     
     %plotting replanned funnel-path as robot moves
@@ -466,10 +491,6 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
         fileCount = planner.saveData(F,C,G,W,fileSaveDir,fileCount);
     end
     
-    % if(toc>120) %potentially no path exists (5 minutes of planning time)
-    %     fprintf('\nNo path exists.. Exiting!')
-    %     break
-    % end
 end
 
 if videoFlag

@@ -112,7 +112,7 @@ else
     workspaceCenter = (W.envLB + W.envUB)/2;
     fixedDistance = 40;
     randTheta = rand()*2*pi;
-    %randTheta = 0.25*pi; %for debugging purposes
+    % randTheta = 0.25*pi; %for debugging purposes
     
     startPose = [workspaceCenter + fixedDistance/2*cos(randTheta), workspaceCenter + fixedDistance/2*sin(randTheta)];  
     goalPose  = [workspaceCenter - fixedDistance/2*cos(randTheta), workspaceCenter - fixedDistance/2*sin(randTheta)];  
@@ -209,13 +209,13 @@ if drawFlag
     progressBar = waitbar(0, 'Funnel roadmap construction progress');
 end
 
-% %Plot precomputation progress
-% if drawForPaper
-%     INSET_ITERS = [100, 200, 300];                       % which panels get an inset
-%     [figA, axA] = planner.makePreplanFig();        % global view only
-%     [figB, axB] = planner.makePreplanFig();        % same panels + insets
-%     p = 0;
-% end
+%Plot precomputation progress
+if drawForPaper
+    INSET_ITERS = [100, 200, 300];                       % which panels get an inset
+    [figA, axA] = planner.makePreplanFig();        % global view only
+    [figB, axB] = planner.makePreplanFig();        % same panels + insets
+    p = 0;
+end
 
 tic
 while iteration < prePlanningIterationLimit %&& ~startFound
@@ -246,34 +246,34 @@ while iteration < prePlanningIterationLimit %&& ~startFound
         end
     end
 
-    % if drawForPaper
-    %     if mod(iteration,100) == 0 && ~flag %if new configurations were added
-    % 
-    %         disp('Plotting..'); disp(iteration)
-    % 
-    %         p = p + 1;
-    %         for ax = [axA(p), axB(p)]              % identical drawing into both figures
-    %             fig_ = ancestor(ax, 'figure');
-    %             set(groot, 'CurrentFigure', fig_);   % gca now resolves to this figure...
-    %             set(fig_, 'CurrentAxes', ax);        % ...and to this axes
-    %             hold(ax, 'on');
-    %             planner.preplanningPhasePlotting(ax, C, G, F, W, totalIterationLimit);
-    %             title(ax, sprintf('%d iterations', iteration));
-    %             axis(ax, 'equal');  axis(ax, [0 50 0 50]);
-    %             drawnow
-    %         end
-    % 
-    %         %overlay insets
-    %         if ismember(iteration, INSET_ITERS)    
-    %             funnelPathXY = planner.solutionNodesXY(F);
-    %             center = funnelPathXY(round(size(funnelPathXY, 1) / 2), :);
-    %             insetSize = 7; %in meters (workspace)  % +/- 7 m window
-    %             region = [center(1) + [-insetSize insetSize], center(2) + [-insetSize insetSize]];
-    %             addZoomInset(axB(p), center, HalfWidth=insetSize, Size=0.4, Avoid=[F.goalNode.pose(1:2); funnelPathXY], ...
-    %                 DrawFcn=@(a) planner.drawInsetScene(a, F, W, region));
-    %         end
-    %     end
-    % end
+    if drawForPaper
+        if mod(iteration,100) == 0 && ~flag %if new configurations were added
+
+            disp('Plotting..'); disp(iteration)
+
+            p = p + 1;
+            for ax = [axA(p), axB(p)]              % identical drawing into both figures
+                fig_ = ancestor(ax, 'figure');
+                set(groot, 'CurrentFigure', fig_);   % gca now resolves to this figure...
+                set(fig_, 'CurrentAxes', ax);        % ...and to this axes
+                hold(ax, 'on');
+                planner.preplanningPhasePlotting(ax, C, G, F, W, totalIterationLimit);
+                title(ax, sprintf('%d iterations', iteration));
+                axis(ax, 'equal');  axis(ax, [0 50 0 50]);
+                drawnow
+            end
+
+            %overlay insets
+            if ismember(iteration, INSET_ITERS)    
+                funnelPathXY = planner.solutionNodesXY(F);
+                center = funnelPathXY(round(size(funnelPathXY, 1) / 2), :);
+                insetSize = 4; %in meters (workspace)  % +/- 7 m window
+                region = [center(1) + [-insetSize insetSize], center(2) + [-insetSize insetSize]];
+                addZoomInset(axB(p), center, HalfWidth=insetSize, Size=0.4, Avoid=[F.goalNode.pose(1:2); funnelPathXY], ...
+                    DrawFcn=@(a) planner.drawInsetScene(a, F, W, region));
+            end
+        end
+    end
 end
 preplanningComputeTime = toc; %this is the time taken to offline build the funnel roadmap
 
@@ -290,10 +290,10 @@ if ~startFound
         'Increase the number of samples in the next run!']);
 end
 
-% if drawForPaper
-%     print(figA, './paper_figures/forest_sense_preplanning',       '-dpng', '-r1000');
-%     print(figB, './paper_figures/forest_sense_preplanning_inset', '-dpng', '-r1000');
-% end
+if drawForPaper
+    print(figA, './paper_figures/forest_sense_preplanning',       '-dpng', '-r1000');
+    print(figB, './paper_figures/forest_sense_preplanning_inset', '-dpng', '-r1000');
+end
 
 %-----------------------------------------------------------%
 % end of pre-planning phase

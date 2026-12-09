@@ -236,7 +236,7 @@ classdef configurationSpace < handle
                 end
                 
                 %if no best outlets found
-                if isnan(bestOutlet) || minCost > 1.1*G.startVertex.cost
+                if isnan(bestOutlet) || minCost > 1.01*G.startVertex.cost
                     thisNode.parent = NaN;
                     thisNode.parentFunnelEdge = NaN;
                     

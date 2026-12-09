@@ -104,7 +104,7 @@ if ~is3D
         setPiTicks(ax, yl);
         xlabel(ax, '{\itp} [m]');  ylabel(ax, '\theta [rad]');
     else
-        xlabel(ax, '{\itx} [m]');  ylabel(ax, '{\ity} [m]');
+        xlabel(ax, '{\itp_x} [m]');  ylabel(ax, '{\itp_y} [m]');
     end
 else
     for k = 1:numel(F), drawTube3D(ax, F{k}, d, S, opts.Every); end
@@ -115,7 +115,7 @@ else
     view(ax, -35, 32);
     ax.Box = 'off';  grid(ax, 'on');  ax.GridAlpha = 0.08;
     camlight(ax, 'headlight');  lighting(ax, 'gouraud');
-    xlabel(ax, '{\itx} (m)');  ylabel(ax, '{\ity} (m)');  zlabel(ax, '{\itz} (m)');
+    xlabel(ax, '{\itp_x} [m]');  ylabel(ax, '{\itp_y} [m]');  zlabel(ax, '{\itp_z} [m]');
 end
 
 %% Export at fixed size (no cropping)
