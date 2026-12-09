@@ -50,12 +50,6 @@ fprintf("Success rate across all numObstacles: %.2f\n", mean(successRate,"omitna
 
 %% printed forest_sense results (for later reference and paper writing)
 % Success rate for different numObstacles (numTrials in each setting = 100):
-% Number of obstacles:    15    20    25
-% Success rate:    0.9800    1.0000    0.9300
-% Success rate across all numObstacles: 97.00
-
-%% printed forest_sense results (for later reference and paper writing)
-% Success rate for different numObstacles (numTrials in each setting = 100):
-% Number of obstacles:     5     7     9    11
-% Success rate:    0.9900    0.9700    0.9400    0.8800 
-% Success rate across all numObstacles: 94.50
+% Number of obstacles:     5    10    15
+% Success rate:    0.9700    0.9300    0.8900
+% Success rate across all numObstacles: 93.00

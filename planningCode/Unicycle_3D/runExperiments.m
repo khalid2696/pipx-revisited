@@ -6,7 +6,7 @@ expType = 'forest_sense';
 numObstaclesArray = 5:5:20;
 
 numTrials = 100;
-gitCommitTag = '';               % for reproducibility / version control
+gitCommitTag = 'd51cefd';               % for reproducibility / version control
 
 %% Folder and file management
 fprintf("\n Running experiments in '<strong>%s</strong>' environment (%d trials each)\n\n", ...
