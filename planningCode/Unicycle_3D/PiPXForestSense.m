@@ -20,13 +20,13 @@
 % out of or in connection with the software or the use or other dealings in
 % the software.
 
-clc; clearvars; close all; clear functions
+% clc; clearvars; close all; clear functions
 
 % adding paths to code libraries (local and shared cross-system libs)
 addpath('./lib/');
 
 %configurable flags
-drawFlag = 1;
+drawFlag = 0;
 saveFlag = 0;
 videoFlag = 0;
 fileCount = 1; %for saving files in /temp/ folder
@@ -92,7 +92,8 @@ temp = goalLocation ./ funnelLibraryResolution;
 goalLocation = round(temp) .* funnelLibraryResolution;
 
 %assign random start and goal orientation from the list of values
-possibleHeadingVals = [pi/4, pi/3, pi/2, 2*pi/3, 3*pi/4];
+% possibleHeadingVals = [pi/4, pi/3, pi/2, 2*pi/3, 3*pi/4];
+possibleHeadingVals = pi/2;
 startOrientation = possibleHeadingVals(randi(numel(possibleHeadingVals)));
 goalOrientation = possibleHeadingVals(randi(numel(possibleHeadingVals)));
 

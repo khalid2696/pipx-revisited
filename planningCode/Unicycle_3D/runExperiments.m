@@ -1,12 +1,12 @@
 clc; clearvars; close all
 
 %% Experiment settings
-% options: 'forest_sense' -- 15:5:30, 'road_sense' -- 5:5:15
+% options: 'forest_sense' -- 5:5:20, 'road_sense' -- 5:5:15
 expType = 'forest_sense';
-numObstaclesArray = 15:5:30;
+numObstaclesArray = 5:5:20;
 
 numTrials = 100;
-gitCommitTag = '9b10827';               % for reproducibility / version control
+gitCommitTag = '';               % for reproducibility / version control
 
 %% Folder and file management
 fprintf("\n Running experiments in '<strong>%s</strong>' environment (%d trials each)\n\n", ...
