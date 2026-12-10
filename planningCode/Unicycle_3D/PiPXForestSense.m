@@ -391,6 +391,8 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
                 DrawFcn=@(a) planner.drawInsetScene(a, F, W, region));
 
             print(fig, [fig_name '_inset'], '-dpng', '-r1000');
+
+            close(fig);
         end
 
         %robot-motion
@@ -445,9 +447,6 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
             fprintf('\nRobot idle for %d time-steps\n',idleTime);
         end
         
-        if drawForPaper
-            close(fig);
-        end
     end
     
     %plotting replanned funnel-path as robot moves

@@ -272,6 +272,12 @@ classdef searchFunnel < handle
         
             deltaQ = desiredConfig - parentConfig; %config space (q) --> [x,y]
             
+            % %if out of bounds of funnel library
+            % if abs(deltaQ(1)) > abs(max(obj.configXArray)) || abs(deltaQ(2)) > abs(max(obj.configYArray))
+            %     funnel = [];
+            %     return
+            % end
+            
             [~, closestXIndex] = min(abs(obj.configXArray - deltaQ(1)));  
             [~, closestYIndex] = min(abs(obj.configYArray - deltaQ(2)));
             

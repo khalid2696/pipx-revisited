@@ -302,7 +302,7 @@ classdef forestEnvironment < handle
             end
 
             centre  = [obstacle.location pi/2];
-            epsilon = obstacle.radius + obj.toleranceLimit; 
+            epsilon = obstacle.radius; %+ obj.toleranceLimit 
 
             nodes = tree.kdFindWithinRangePayload(epsilon,centre);
             obstacle.nodesWithin = nodes;   
