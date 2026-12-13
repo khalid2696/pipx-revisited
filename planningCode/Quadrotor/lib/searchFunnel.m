@@ -240,6 +240,11 @@ classdef searchFunnel < handle
 
             funnel = obj.findFunnel(desiredConfig, parentNode.pose);
             
+            if isempty(funnel)
+                funnelEdge = [];
+                return
+            end
+
             %instantiating an empty struct
             funnelEdge = funnelStruct(); %id would be assigned later
             funnelEdge.time = funnel.time_instances;
@@ -261,10 +266,11 @@ classdef searchFunnel < handle
             %project the funnel in state-space to C-space
             [funnelEdge.trajectory_configurationSpace, funnelEdge.invariantSet_configurationSpace] = ...
                 obj.projectFunnel_nD_to_mD(funnelEdge, obj.CspaceDimensionIndices);
-
+ 
             %project the funnel in state-space to workspace
             [funnelEdge.trajectory_workSpace, funnelEdge.invariantSet_workSpace] = ...
                 obj.projectFunnel_nD_to_mD(funnelEdge, obj.workspaceDimensionIndices);
+
         end
 
         %Extracting the funnel-edge (parent to sampled node) from the trajectory library
@@ -272,11 +278,11 @@ classdef searchFunnel < handle
         
             deltaQ = desiredConfig - parentConfig; %config space (q) --> [x,y]
             
-            % %if out of bounds of funnel library
-            % if abs(deltaQ(1)) > abs(max(obj.configXArray)) || abs(deltaQ(2)) > abs(max(obj.configYArray))
-            %     funnel = [];
-            %     return
-            % end
+            %if out of bounds of funnel library
+            if abs(deltaQ(1)) > abs(max(obj.configXArray)) || abs(deltaQ(2)) > abs(max(obj.configYArray))
+                funnel = [];
+                return
+            end
             
             [~, closestXIndex] = min(abs(obj.configXArray - deltaQ(1)));  
             [~, closestYIndex] = min(abs(obj.configYArray - deltaQ(2)));
@@ -1064,7 +1070,7 @@ classdef searchFunnel < handle
                 
                 if(thisCheckPoint-inletCenter)'*inletRofA*(thisCheckPoint-inletCenter) > 1
                     check=0;
-                    plot3(thisCheckPoint(1),thisCheckPoint(2),thisCheckPoint(3),'xg');
+                    % plot3(thisCheckPoint(1),thisCheckPoint(2),thisCheckPoint(3),'xg');
                     return
                 end
             end

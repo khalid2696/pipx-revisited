@@ -39,8 +39,8 @@ drawForPaper = 0;
 
 %Assigning values to algorithm parameters
 epsilon = 4;          %extend-distance
-prePlanningIterationLimit = 350; %300 and 350 %no more than 200 for RRT-X!
-totalIterationLimit = 450; %Maximum number of iterations %no more than 225 for RRT-X!
+prePlanningIterationLimit = 700; %300 and 350 %no more than 200 for RRT-X!
+totalIterationLimit = 750; %Maximum number of iterations %no more than 225 for RRT-X!
 idleTimeLimit = 10;
 
 planningFrequency = 1;
@@ -101,8 +101,8 @@ else
     %--------------------------------%
     workspaceCenter = (W.envLB + W.envUB)/2;
     fixedDistance = 45;
-    randTheta = rand()*pi; 
-    %randTheta = 0.9*pi; %for debugging purposes
+    %randTheta = rand()*pi; 
+    randTheta = 0.9*pi; %for debugging purposes
     
     startPose = [workspaceCenter + fixedDistance/2*cos(randTheta), workspaceCenter + fixedDistance/2*sin(randTheta)];  
     goalPose  = [workspaceCenter - fixedDistance/2*cos(randTheta), workspaceCenter - fixedDistance/2*sin(randTheta)];  
@@ -214,7 +214,7 @@ while iteration < prePlanningIterationLimit %&& ~startFound
         if ~flag
             iteration = iteration+1; %updating the iteration count if start config was found
             startFound=1; startFoundIterationCount = C.startNode.index;
-            fprintf('\n\nInitial funnel-path found after <strong>%d iterations</strong>!\n\n',C.startNode.index);
+            fprintf('\n\nStart configuration encountered after <strong>%d iterations</strong>!\n\n',C.startNode.index);
         end
     end
 

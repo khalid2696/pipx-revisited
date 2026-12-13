@@ -149,7 +149,8 @@ classdef configurationSpace < handle
 
             %round off to nearest integer (resolution of the motion planner)
             %resolution = 1; %higher this resolution, finer the motion plan
-            newNodePose = round(newNodePose * resolution) / resolution;
+            
+            % newNodePose = round(newNodePose * resolution) / resolution;
         end
 
         %-------------------------------------------------------------------------%

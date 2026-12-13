@@ -203,7 +203,7 @@ while iteration < prePlanningIterationLimit %&& ~startFound
         if ~flag
             iteration = iteration+1; %updating the iteration count if start config was found
             startFound=1; startFoundIterationCount = C.startNode.index;
-            fprintf('\n\nInitial funnel-path found after <strong>%d iterations</strong>!\n\n',C.startNode.index);
+            fprintf('\n\nStart configuration encountered after <strong>%d iterations</strong>!\n\n',C.startNode.index);
         end
     end
 

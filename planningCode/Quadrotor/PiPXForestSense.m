@@ -39,8 +39,8 @@ drawForPaper = 0;
 
 %Assigning values to algorithm parameters
 epsilon = 4;          %extend-distance
-prePlanningIterationLimit = 250; %250 %no more than 200 for RRT-X!
-totalIterationLimit = 300; %Maximum number of iterations %keep it less than 300 always! %no more than 225 for RRT-X!
+prePlanningIterationLimit = 600; %250 %no more than 200 for RRT-X!
+totalIterationLimit = 650; %Maximum number of iterations %keep it less than 300 always! %no more than 225 for RRT-X!
 idleTimeLimit = 5;
 
 planningFrequency = 1;
@@ -234,7 +234,7 @@ while iteration < prePlanningIterationLimit %&& ~startFound
         if ~flag
             iteration = iteration+1; %updating the iteration count if start config was found
             startFound=1; startFoundIterationCount = C.startNode.index;
-            fprintf('\n\nInitial funnel-path found after <strong>%d iterations</strong>!\n\n',C.startNode.index);
+            fprintf('\n\nStart configuration encountered after <strong>%d iterations</strong>!\n\n',C.startNode.index);
         end
     end
 
