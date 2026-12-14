@@ -34,8 +34,8 @@ drawForPaper = 0;
 
 %Assigning values to algorithm parameters
 extendDistance = 4;          %extend-distance
-prePlanningIterationLimit = 2000; %600
-totalIterationLimit = 2050; %Maximum number of iterations %650
+prePlanningIterationLimit = 600; %2000
+totalIterationLimit = 650; %Maximum number of iterations %2050
 idleTimeLimit = 10;
 
 planningFrequency = 1;
