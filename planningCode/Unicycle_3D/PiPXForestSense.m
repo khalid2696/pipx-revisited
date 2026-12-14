@@ -34,8 +34,8 @@ drawForPaper = 0;
 
 %Assigning values to algorithm parameters
 extendDistance = 4;          %extend-distance
-prePlanningIterationLimit = 600; %250 and 300
-totalIterationLimit = 650; %Maximum number of iterations %keep it less than 300 always!
+prePlanningIterationLimit = 2000; %600
+totalIterationLimit = 2050; %Maximum number of iterations %650
 idleTimeLimit = 10;
 
 planningFrequency = 1;
@@ -70,7 +70,7 @@ T = KDTree(3, distanceFunction); %initialise the tree, 2 - num of dimensions of 
 
 load('./precomputedFunnelLibrary/library.mat');
 %resolution of the pre-computed funnel library
-funnelLibraryResolution = [1 2]; %lower this resolution, finer the motion plan
+funnelLibraryResolution = [1 1]; %lower this resolution, finer the motion plan
 F = searchFunnel(funnelLibrary,extendDistance,funnelLibraryResolution);
 
 C = configurationSpace();  %instantiate an empty configuration space class

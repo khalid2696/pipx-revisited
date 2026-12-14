@@ -155,8 +155,8 @@ classdef configurationSpace < handle
 
             %round off to the resolution of the motion planner 
             % (necessary due to the use of a pre-computed funnel library)
-            temp = newNodePose(1:2) ./ resolution;
-            newNodePose(1:2) = round(temp) .* resolution;
+            %temp = newNodePose(1:2) ./ resolution;
+            %newNodePose(1:2) = round(temp) .* resolution;
             
             %if the start gets sampled because of the bias (during initial
             %roadmap construction), then align the heading orientation as well
