@@ -101,8 +101,8 @@ else
     %--------------------------------%
     workspaceCenter = (W.envLB + W.envUB)/2;
     fixedDistance = 45;
-    %randTheta = rand()*pi; 
-    randTheta = 0.9*pi; %for debugging purposes
+    randTheta = rand()*pi; 
+    % randTheta = 0.9*pi; %for debugging purposes
     
     startPose = [workspaceCenter + fixedDistance/2*cos(randTheta), workspaceCenter + fixedDistance/2*sin(randTheta)];  
     goalPose  = [workspaceCenter - fixedDistance/2*cos(randTheta), workspaceCenter - fixedDistance/2*sin(randTheta)];  
@@ -394,17 +394,17 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
             fig_name = ['./paper_figures/maze/maze_sense_' num2str(iteration)];
             print(fig, fig_name, '-dpng', '-r1000');            
             
-            % % 2) Same figure with a zoom inset near the robot
-            % ax = gca;                               
-            % robotXY = F.startNode.pose(1:2);
-            % insetSize = 5; %in meters (workspace)  % +/- 7 m window
-            % region = [robotXY(1) + [-insetSize insetSize], robotXY(2) + [-insetSize insetSize]];
-            % 
-            % funnelPathXY = planner.solutionNodesXY(F); % N x 2: robot -> goal node positions
-            % addZoomInset(ax, robotXY, HalfWidth=insetSize, Size=0.5, Corner='auto', Avoid=[F.goalNode.pose; funnelPathXY], ...
-            %     DrawFcn=@(a) planner.drawInsetScene(a, F, W, region));
-            % 
-            % print(fig, [fig_name '_inset'], '-dpng', '-r1000');
+            % 2) Same figure with a zoom inset near the robot
+            ax = gca;                               
+            robotXY = F.startNode.pose(1:2);
+            insetSize = 5; %in meters (workspace)  % +/- 5 m window
+            region = [robotXY(1) + [-insetSize insetSize], robotXY(2) + [-insetSize insetSize]];
+
+            funnelPathXY = planner.solutionNodesXY(F); % N x 2: robot -> goal node positions
+            addZoomInset(ax, robotXY, HalfWidth=insetSize, Size=0.4, Corner='auto', Avoid=[F.goalNode.pose; funnelPathXY], ...
+                DrawFcn=@(a) planner.drawInsetScene(a, F, W, region));
+
+            print(fig, [fig_name '_inset'], '-dpng', '-r1000');
         end
 
         %robot-motion

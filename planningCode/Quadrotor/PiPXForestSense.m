@@ -73,6 +73,7 @@ envLB = 0; envUB = 50;
 obstacleSizeRange = [1 3]; %radius of circular obstacles
 robotSensorRadius = 3*epsilon; %assuming robot can sense obstacles in 3 times the max move distance
 
+
 load('./precomputedFunnelLibrary/library.mat');
 %resolution of the pre-computed funnel library
 funnelLibraryResolution = 1; %higher this resolution, finer the motion plan
@@ -211,7 +212,7 @@ end
 
 %Plot precomputation progress
 if drawForPaper
-    INSET_ITERS = [100, 200, 300];                       % which panels get an inset
+    FIG_ITERS = [300, 450, 600];                       % which panels get an inset
     [figA, axA] = planner.makePreplanFig();        % global view only
     [figB, axB] = planner.makePreplanFig();        % same panels + insets
     p = 0;
@@ -247,7 +248,7 @@ while iteration < prePlanningIterationLimit %&& ~startFound
     end
 
     if drawForPaper
-        if mod(iteration,100) == 0 && ~flag %if new configurations were added
+        if ismember(iteration, FIG_ITERS) && ~flag %if new configurations were added
 
             disp('Plotting..'); disp(iteration)
 
@@ -264,7 +265,7 @@ while iteration < prePlanningIterationLimit %&& ~startFound
             end
 
             %overlay insets
-            if ismember(iteration, INSET_ITERS)    
+            if ismember(iteration, FIG_ITERS)    
                 funnelPathXY = planner.solutionNodesXY(F);
                 center = funnelPathXY(round(size(funnelPathXY, 1) / 2), :);
                 insetSize = 4; %in meters (workspace)  % +/- 7 m window
@@ -295,6 +296,7 @@ if drawForPaper
     print(figB, './paper_figures/forest_sense_preplanning_inset', '-dpng', '-r1000');
 end
 
+% return
 %-----------------------------------------------------------%
 % end of pre-planning phase
 %% ----------------------------------------------------------%
