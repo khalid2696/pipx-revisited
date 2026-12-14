@@ -129,12 +129,15 @@ classdef configurationSpace < handle
         
         %function to extrapolate to a new configuration from the nearest neighbor in
         %the existing RRG
-        function newNodePose = expandSearchGraph(obj,T,W,startFound,robotMove,epsilon,headingVals,resolution)
+        function newNodePose = expandSearchGraph(obj,F,T,W,startFound,robotMove,epsilon)
             
+            headingVals = F.configThetaArray;
+            resolution = F.resolution;
+
             %sampling a xy position at random
             sampledPosition = obj.sampleNode(W,startFound,robotMove);
             
-            nearestNode = T.kdFindNearestPayload([sampledPosition 0]); %theta (heading) would be sampled later
+            nearestNode = T.kdFindNearestPayload([sampledPosition pi/2]); %theta (heading) would be sampled later
               
             distance = obj.computeEuclidianDist(nearestNode.pose(1:2), sampledPosition);
             if(distance < epsilon)
@@ -153,16 +156,19 @@ classdef configurationSpace < handle
             %sampling a random heading value from the set of values
             newNodePose(3) = headingVals(randi(numel(headingVals)));
 
-            %round off to the resolution of the motion planner 
-            % (necessary due to the use of a pre-computed funnel library)
+            % %round off to the resolution of the motion planner 
+            % % (necessary due to the use of a pre-computed funnel library)
             temp = newNodePose(1:2) ./ resolution;
-            newNodePose(1:2) = round(temp) .* resolution;
+            newNodePose(1:2) = round(temp) .* resolution;           
             
             %if the start gets sampled because of the bias (during initial
             %roadmap construction), then align the heading orientation as well
             if newNodePose(1:2) == obj.startNode.pose(1:2)
                 newNodePose(3) = obj.startNode.pose(3);
+            else %add randomness to sample, reflecting the size ratio of funnel-inlet and outlet
+                newNodePose(1:2) = newNodePose(1:2) + (-F.inletSize + 2*F.inletSize*rand(1,2));
             end
+            
         end
 
         %-------------------------------------------------------------------------%

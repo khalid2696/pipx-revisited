@@ -63,7 +63,7 @@ classdef PiPxPlanner < handle
             epsilon = obj.extendDistance; %using a conservative epsilon (extendDistance) for expanding the searchFunnel
                                           %note that although, in principle, we should be able to
                                           %use the previous line epsilon (upper bound value) as well
-            newNodePose = C.expandSearchGraph(T,W,startFound,robotMove,epsilon,F.configThetaArray,F.resolution);
+            newNodePose = C.expandSearchGraph(F,T,W,startFound,robotMove,epsilon);
             
             %plot3(newNodePose(1),newNodePose(2),newNodePose(3), 'xb','MarkerSize',7,'LineWidth',1.4)
             %drawnow

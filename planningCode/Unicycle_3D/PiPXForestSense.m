@@ -34,8 +34,8 @@ drawForPaper = 0;
 
 %Assigning values to algorithm parameters
 extendDistance = 4;          %extend-distance
-prePlanningIterationLimit = 600; %2000
-totalIterationLimit = 650; %Maximum number of iterations %2050
+prePlanningIterationLimit = 1500; %600, 2000
+totalIterationLimit = 1600; %Maximum number of iterations %650, 2050
 idleTimeLimit = 10;
 
 planningFrequency = 1;
@@ -85,8 +85,8 @@ W.useNewColorForPlotting = drawForPaper;
 % startLocation = [(envLB_x+envUB_x)/2, envLB_y+5];
 % goalLocation =  [(envLB_x+envUB_x)/2, envUB_y-5];
 
-startLocation = [(envLB_x+envUB_x)/4, envLB_y+5];
-goalLocation =  [3*(envLB_x+envUB_x)/4, envUB_y-5];
+startLocation = [(envLB_x+envUB_x)/4, envLB_y+10];
+goalLocation =  [3*(envLB_x+envUB_x)/4, envUB_y-10];
 
 %round off to nearest integer (resolution of the motion planner)
 temp = startLocation ./ funnelLibraryResolution;
@@ -195,7 +195,7 @@ while iteration < prePlanningIterationLimit %&& ~startFound
         if ~flag
             iteration = iteration+1; %updating the iteration count if start config was found
             startFound=1; startFoundIterationCount = C.startNode.index;
-            fprintf('\n\nInitial funnel-path found after <strong>%d iterations</strong>!\n\n',C.startNode.index);
+            fprintf('\n\nStart configuration encountered after <strong>%d iterations</strong>!\n\n',C.startNode.index);
         end
     end
 
@@ -274,8 +274,10 @@ if drawFlag
     set(gca,'FontName','Helvetica','FontSize',10, 'FontWeight','bold');
 end
 
-% return
-
+if ~robotMoveStatus
+    fprintf('\nCould not compute initial funnel path.. Exiting..\n\n');
+    return
+end
 %-----------------------------------------------------------%
 %% start of robot motion and online re-planning phase
 %-----------------------------------------------------------%
@@ -334,13 +336,12 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
         
         while true %run replanning loop till we add a new config and funnel-edges
             flag = planner.generateFunnelRRG(F,C,G,W,T,startFound,robotMove);    
-            
+
             if flag == 1   %break out of this re-planning loop if and only if 
                 break  %new configurations were added to the search space
             end        %flag = True (1) if no new configs were added, False (0) if new configs were added
         end
         
-        %break
     end
 
     %move the robot
@@ -383,7 +384,7 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
             % 2) Same figure with a zoom inset near the robot
             ax = gca;                               
             robotXY = F.startNode.pose(1:2);
-            insetSize = 6; %in meters (workspace)  % +/- 7 m window
+            insetSize = 5; %in meters (workspace)  % +/- 7 m window
             region = [robotXY(1) + [-insetSize insetSize], robotXY(2) + [-insetSize insetSize]];
 
             funnelPathXY = planner.solutionNodesXY(F); % N x 2: robot -> goal node positions
@@ -391,8 +392,6 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
                 DrawFcn=@(a) planner.drawInsetScene(a, F, W, region));
 
             print(fig, [fig_name '_inset'], '-dpng', '-r1000');
-
-            close(fig);
         end
 
         %robot-motion
@@ -447,6 +446,9 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
             fprintf('\nRobot idle for %d time-steps\n',idleTime);
         end
         
+        if drawForPaper
+            close(fig);
+        end
     end
     
     %plotting replanned funnel-path as robot moves

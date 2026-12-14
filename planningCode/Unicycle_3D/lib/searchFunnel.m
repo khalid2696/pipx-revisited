@@ -27,6 +27,7 @@ classdef searchFunnel < handle
         funnelLibrary
         extendDistance
         resolution
+        inletSize
         configXArray
         configYArray
         configThetaArray
@@ -64,19 +65,11 @@ classdef searchFunnel < handle
             obj.extendDistance = extendDistance;
             
             obj.resolution = libraryResolution;
-            
-            % Previous implementation
-            % if strcmp(libraryResolution,'dense') %1-Sparse %0.5-Nominal %0.25-Dense
-            %     obj.resolution = 0.25;
-            % elseif strcmp(libraryResolution,'sparse')
-            %     obj.resolution = 1;
-            % else
-            %     obj.resolution = 0.5;
-            % end
         
             obj.configXArray = -obj.extendDistance:1/obj.resolution(1):obj.extendDistance;
             obj.configYArray = -obj.extendDistance:1/obj.resolution(2):obj.extendDistance;
             obj.configThetaArray = [pi/4, pi/3, pi/2, 2*pi/3, 3*pi/4];
+            obj.inletSize = 0.2;
 
             obj.stateSpaceDimensionIndices = [1 2 3];     %3-state system
             obj.CspaceDimensionIndices = [1 2 3];  %x-y configuration space
@@ -145,7 +138,7 @@ classdef searchFunnel < handle
                 %OPTIONAL: implementing basic sanity checks to prune infeasible
                 %steering requirements -- warning: highly system dependant!
                 
-                %1. lateral slide along x is not possible
+                % 1. lateral slide along x is not possible
                 if newNode.pose(2) == thisNeighbor.pose(2) %position along y
                     continue
                 end
@@ -285,10 +278,21 @@ classdef searchFunnel < handle
         
             deltaQ = desiredConfig - parentConfig; %config space (q) --> [x,y]
             
+            %1. if out of bounds of funnel library return none
+            if abs(deltaQ(1)) > abs(max(obj.configXArray)) || abs(deltaQ(2)) > abs(max(obj.configYArray))
+                funnel = [];
+                return
+            end
+
+            %2. large-steering maneuvers are not possible with this choice of library
+            if atan2(abs(deltaQ(2)), abs(deltaQ(1))) < pi/4
+                funnel = [];
+                return
+            end
+
             [~, closestXIndex] = min(abs(obj.configXArray - deltaQ(1)));  
             [~, closestYIndex] = min(abs(obj.configYArray - deltaQ(2)));
             
-            % dictionaryKey = [obj.configXArray(closestXIndex), obj.configYArray(closestYIndex), pi/2, pi/2];
             dictionaryKey = [obj.configXArray(closestXIndex), obj.configYArray(closestYIndex), parentConfig(3), desiredConfig(3)];
             
             if isKey(obj.funnelLibrary, num2str(dictionaryKey))

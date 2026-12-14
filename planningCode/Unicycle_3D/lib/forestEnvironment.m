@@ -58,7 +58,7 @@ classdef forestEnvironment < handle
             obj.indexOfLast = 0;
 
             obj.sensorRadius = sensorRadius; %14
-            obj.toleranceLimit = epsilon/2; %extra-padding       
+            obj.toleranceLimit = epsilon/1.5; %extra-padding       
             obj.sizeRange = sizeRange; %specify the size range of circular obstacles
             obj.mode = mode;
 
