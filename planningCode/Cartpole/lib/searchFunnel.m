@@ -68,6 +68,8 @@ classdef searchFunnel < handle
             obj.funnelLibrary = library;
             obj.extendDistance = extendDistance;
             
+            % following need to be specified by the user 
+            % based on theprecomputed funnel library properties
             obj.resolution = libraryResolution;
             
             % Previous implementation: not required for cartpole-specific code

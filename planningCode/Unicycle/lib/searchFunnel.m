@@ -62,17 +62,9 @@ classdef searchFunnel < handle
             obj.funnelLibrary = library;
             obj.extendDistance = extendDistance;
             
+            % following need to be specified by the user 
+            % based on theprecomputed funnel library properties
             obj.resolution = libraryResolution;
-            
-            % Previous implementation
-            % if strcmp(libraryResolution,'dense') %1-Sparse %0.5-Nominal %0.25-Dense
-            %     obj.resolution = 0.25;
-            % elseif strcmp(libraryResolution,'sparse')
-            %     obj.resolution = 1;
-            % else
-            %     obj.resolution = 0.5;
-            % end
-        
             obj.configXArray = -obj.extendDistance:1/obj.resolution(1):obj.extendDistance;
             obj.configYArray = -obj.extendDistance:1/obj.resolution(2):obj.extendDistance;
 

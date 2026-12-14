@@ -64,8 +64,9 @@ classdef searchFunnel < handle
             obj.funnelLibrary = library;
             obj.extendDistance = extendDistance;
             
+            % following need to be specified by the user 
+            % based on theprecomputed funnel library properties
             obj.resolution = libraryResolution;
-        
             obj.configXArray = -obj.extendDistance:1/obj.resolution(1):obj.extendDistance;
             obj.configYArray = -obj.extendDistance:1/obj.resolution(2):obj.extendDistance;
             obj.configThetaArray = [pi/4, pi/3, pi/2, 2*pi/3, 3*pi/4];

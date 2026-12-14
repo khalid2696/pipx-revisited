@@ -202,8 +202,8 @@ classdef configurationSpace < handle
                 
                 potentialNextFunnel = F.funnelEdges(tempStartVertex.vertexData(2));
                 
-                if ~F.inFunnelInlet(potentialNextFunnel,G.startVertex.pose)
-                    continue %we can't take this inlet, because it doesn't contain start pose
+                if ~F.inFunnelInlet(potentialNextFunnel, obj.currentRobotNode.pose)
+                    continue %we can't take this inlet, because it doesn't contain robot current pose
                 end
                                 
                 if G.startVertex.cost < prevBest

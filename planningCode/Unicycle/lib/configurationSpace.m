@@ -182,9 +182,10 @@ classdef configurationSpace < handle
                 G.startVertex = tempStartVertex;    
                 G.computeShortestPath(Q);
                 
-                nextFunnel = F.funnelEdges(tempStartVertex.vertexData(2));
-                if ~F.inFunnelInlet(nextFunnel,G.startVertex.pose)
-                    continue %we can't take this inlet, because it doesn't contain start pose
+                potentialNextFunnel = F.funnelEdges(tempStartVertex.vertexData(2));
+
+                if ~F.inFunnelInlet(potentialNextFunnel, obj.currentRobotNode.pose)
+                    continue %we can't take this inlet, because it doesn't contain robot current pose
                 end
                                 
                 if G.startVertex.cost < prevBest

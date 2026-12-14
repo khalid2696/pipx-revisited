@@ -34,8 +34,8 @@ drawForPaper = 0;
 
 %Assigning values to algorithm parameters
 extendDistance = 4;          %extend-distance
-prePlanningIterationLimit = 1500; %600, 2000
-totalIterationLimit = 1600; %Maximum number of iterations %650, 2050
+prePlanningIterationLimit = 1500; %600, 1500
+totalIterationLimit = 1600; %Maximum number of iterations %650, 1550
 idleTimeLimit = 10;
 
 planningFrequency = 1;
@@ -396,7 +396,7 @@ while (robotMoveStatus  && iteration<totalIterationLimit) || C.startNode.index ~
 
         %robot-motion
         disp(' '); disp(' ');
-        movementSkip = 1; %simulate higher robot-speed by increasing movementSkip parameter
+        movementSkip = 2; %simulate higher robot-speed by increasing movementSkip parameter
         for movement = 1:movementSkip
 
             %This is the step that computes solution funnel-path,
